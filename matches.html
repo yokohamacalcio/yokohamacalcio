@@ -85,7 +85,7 @@ function pass(m) { return (ui.cat === 'all' || filterCat(m.category) === ui.cat)
 /* ---- dettagli ---- */
 function line(icon, label, html, customStyle = '') { return html ? `<div class="line"><i class="fas ${icon}" ${customStyle ? `style="${customStyle}"` : ''}></i><span><b>${label}:</b> ${html}</span></div>` : ''; }
 function detailsHtml(m, past) {
-  const lang = YC.lang(), d = YC.data, loc = d.locInfo(m.location_id, m.venue, lang, D.locations), P = D.players;
+  const lang = YC.lang(), d = YC.data, loc = d.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl), P = D.players;
   const tx = txt => esc(d.translatePlayerText(txt, lang, P));
 
   let scorersStr = m.scorers;
@@ -240,7 +240,7 @@ function render() {
   if (!D) return;
   const ms = D.matches || [];
   const upcoming = ms.filter(m => m.status === 'upcoming' && pass(m)).sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
-  const past = ms.filter(m => (m.status === 'past' || m.status === 'live') && pass(m)).sort((a, b) => keyOf(b).localeCompare(keyOf(a)));
+  const past = ms.filter(m => (m.status === 'past' || m.status === 'completed' || m.status === 'live') && pass(m)).sort((a, b) => keyOf(b).localeCompare(keyOf(a)));
 
   const years = [...new Set(ms.map(m => String(m.date).slice(0, 4)))].sort().reverse();
   document.getElementById('season').innerHTML = `<option value="all" ${ui.season === 'all' ? 'selected' : ''}>${t('m.all_seasons')}</option>` + years.map(y => `<option value="${y}" ${ui.season === y ? 'selected' : ''}>${y}</option>`).join('');
@@ -261,7 +261,7 @@ function render() {
 function toast() { const el = document.getElementById('copyToast'); el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2500); }
 function icsFor(id) {
   const m = D.matches.find(x => x.id === id); if (!m) return;
-  const lang = YC.lang(), o = YC.data.oppInfo(m, lang, D.opponents), loc = YC.data.locInfo(m.location_id, m.venue, lang, D.locations);
+  const lang = YC.lang(), o = YC.data.oppInfo(m, lang, D.opponents), loc = YC.data.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl);
   const s = new Date(YC.data.ts(m.date, m.time || '11:00')), e = new Date(s.getTime() + 2 * 3600e3), f = x => x.toISOString().replace(/[-:]|\.\d{3}/g, '');
   const x = v => String(v).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yokohama Calcio//Site//EN', 'BEGIN:VEVENT', 'UID:' + id + '@yokohamacalcio.com', 'DTSTAMP:' + f(s), 'DTSTART:' + f(s), 'DTEND:' + f(e), 'SUMMARY:' + x('Yokohama Calcio vs ' + o.name), 'LOCATION:' + x(loc.name), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
