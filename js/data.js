@@ -35,8 +35,21 @@
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
       hubCache = fetch(HUB_EVENTS_URL, ctrl ? { signal: ctrl.signal } : undefined)
-        .then(r => (r.ok ? r.json() : { appEvents: [] }))
-        .then(d => (Array.isArray(d && d.appEvents) ? d.appEvents : []))
+        .then(r => (r.ok ? r.json() : {}))
+        .then(d => {
+          const map = new Map();
+          const add = arr => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach(ev => {
+              if (ev && ev.id != null && !map.has(String(ev.id))) {
+                map.set(String(ev.id), ev);
+              }
+            });
+          };
+          add(d && d.events);
+          add(d && d.appEvents);
+          return [...map.values()];
+        })
         .catch(() => [])
         .finally(() => { if (timer) clearTimeout(timer); });
     }
@@ -45,13 +58,28 @@
 
   const normKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
+  function extractOpponentCandidates(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return [];
+    const out = new Set();
+    const full = normKey(s.replace(/^vs\.?\s+/i, ''));
+    if (full) out.add(full);
+    const vsMatch = s.match(/(?:^|\s)vs\.?\s+(.+)$/i);
+    if (vsMatch && vsMatch[1]) {
+      const afterVs = normKey(vsMatch[1]);
+      if (afterVs) out.add(afterVs);
+    }
+    return [...out];
+  }
+
   function resolveOpponentId(rawName, opponents) {
-    const target = normKey(rawName);
-    if (!target || !opponents || typeof opponents !== 'object') return '';
+    const candidates = extractOpponentCandidates(rawName);
+    if (!candidates.length || !opponents || typeof opponents !== 'object') return '';
     for (const [id, o] of Object.entries(opponents)) {
-      if (normKey(id) === target) return id;
+      if (candidates.includes(normKey(id))) return id;
       const n = (o && o.name) || {};
-      if ([n.ja, n.it, n.en, n.es].some(v => v && normKey(v) === target)) return id;
+      const names = [n.ja, n.it, n.en, n.es].map(normKey).filter(Boolean);
+      if (candidates.some(c => names.includes(c))) return id;
     }
     return '';
   }
@@ -73,32 +101,57 @@
     const today = YC.todayJST();
     const list = Array.isArray(baseMatches) ? baseMatches.slice() : [];
     const knownKeys = new Set();
+    const knownDateTimes = new Set();
 
     list.forEach(m => {
       if (!m || !m.date) return;
-      const oppId = m.opponent_id || m.opponent || '';
-      const o = (opponents || {})[oppId] || {};
-      const n = o.name || {};
-      [oppId, m.opponent_name, n.ja, n.it, n.en].forEach(val => {
-        const k = normKey(String(val || '').replace(/^vs\s+/i, ''));
-        if (k) knownKeys.add(`${m.date}|${k}`);
+      const oppIds = new Set([m.opponent_id, m.opponent]);
+      if (Array.isArray(m.opponents)) {
+        m.opponents.forEach(o => oppIds.add(typeof o === 'object' ? (o.opponent_id || o.id) : o));
+      }
+      if (Array.isArray(m.sub_matches)) {
+        m.sub_matches.forEach(s => oppIds.add(s.opponent_id || s.opponent));
+      }
+      oppIds.forEach(oppId => {
+        if (!oppId) return;
+        const o = (opponents || {})[oppId] || {};
+        const n = o.name || {};
+        [oppId, m.opponent_name, n.ja, n.it, n.en].forEach(val => {
+          extractOpponentCandidates(val).forEach(k => knownKeys.add(`${m.date}|${k}`));
+        });
       });
+      if (m.time) {
+        knownDateTimes.add(`${m.date}|${String(m.time).slice(0, 5)}`);
+      }
     });
 
     (appEvents || [])
       .filter(ev => ev && ev.type === 'match' && ev.date)
       .forEach(ev => {
-        const oppRaw = String(ev.title || '').replace(/^vs\s+/i, '').trim();
+        const oppRaw = String(ev.title || '').replace(/^vs\.?\s+/i, '').trim();
         const t18 = ev.titleI18n || {};
-        const candidates = [oppRaw, t18.ja, t18.it, t18.en]
-          .map(v => normKey(String(v || '').replace(/^vs\s+/i, '')))
-          .filter(Boolean);
+        const candidates = [
+          ...extractOpponentCandidates(ev.title),
+          ...extractOpponentCandidates(t18.ja),
+          ...extractOpponentCandidates(t18.it),
+          ...extractOpponentCandidates(t18.en)
+        ];
 
         if (candidates.some(c => knownKeys.has(`${ev.date}|${c}`))) return;
+        if (ev.time && knownDateTimes.has(`${ev.date}|${String(ev.time).slice(0, 5)}`)) return;
 
-        const oppId = resolveOpponentId(oppRaw, opponents)
-          || resolveOpponentId(String(t18.ja || '').replace(/^vs\s+/i, ''), opponents);
+        const oppId = resolveOpponentId(ev.title, opponents)
+          || resolveOpponentId(t18.ja, opponents)
+          || resolveOpponentId(t18.en, opponents);
         const locId = resolveLocationId(ev, locations);
+        const locI18n = ev.locationI18n || {};
+        const venueObj = (ev.location || locI18n.ja || locI18n.it || locI18n.en)
+          ? {
+              ja: locI18n.ja || ev.location || '',
+              it: locI18n.it || ev.location || '',
+              en: locI18n.en || ev.location || ''
+            }
+          : '';
 
         list.push({
           id: `hub-${ev.id}`,
@@ -111,13 +164,15 @@
           opponent: oppId || oppRaw,
           opponent_name: oppRaw,
           location_id: locId || '',
+          venue: venueObj,
           location: ev.location || '',
-          locationI18n: ev.locationI18n || {},
+          locationI18n: locI18n,
           mapUrl: ev.mapUrl || '',
+          note: ev.notes || '',
           notes: ev.notes || '',
           isHome: true,
           score: null,
-          status: ev.date < today ? 'completed' : 'upcoming',
+          status: ev.date < today ? 'past' : 'upcoming',
           source: 'hub',
           hubUrl: ev.hubUrl || ''
         });
@@ -130,15 +185,20 @@
     const today = YC.todayJST();
     const list = Array.isArray(baseTrainings) ? baseTrainings.slice() : [];
     const knownKeys = new Set();
+    const knownDateTimes = new Set();
 
     list.forEach(tr => {
       if (!tr || !tr.date) return;
       const locId = tr.location_id || '';
       const l = (locations || {})[locId] || {};
-      [locId, tr.location, tr.title, l.ja, l.it, l.en].forEach(val => {
-        const k = normKey(val);
+      [locId, tr.location, tr.venue, tr.title, l.ja, l.it, l.en].forEach(val => {
+        const k = normKey(typeof val === 'object' ? (val.ja || val.it || val.en) : val);
         if (k) knownKeys.add(`${tr.date}|${k}`);
       });
+      const parsed = parseRange(tr.time);
+      if (parsed.start) {
+        knownDateTimes.add(`${tr.date}|${parsed.start}`);
+      }
     });
 
     (appEvents || [])
@@ -150,8 +210,17 @@
           .filter(Boolean);
 
         if (candidates.some(c => knownKeys.has(`${ev.date}|${c}`))) return;
+        const parsed = parseRange(ev.time);
+        if (parsed.start && knownDateTimes.has(`${ev.date}|${parsed.start}`)) return;
 
         const locId = resolveLocationId(ev, locations);
+        const venueObj = (ev.location || l18.ja || l18.it || l18.en)
+          ? {
+              ja: l18.ja || ev.location || '',
+              it: l18.it || ev.location || '',
+              en: l18.en || ev.location || ''
+            }
+          : '';
 
         list.push({
           id: `hub-${ev.id}`,
@@ -162,10 +231,14 @@
           title: ev.title || '',
           titleI18n: ev.titleI18n || {},
           location_id: locId || '',
+          venue: venueObj,
           location: ev.location || '',
-          locationI18n: ev.locationI18n || {},
+          locationI18n: l18,
+          url: ev.mapUrl || '',
           mapUrl: ev.mapUrl || '',
+          note: ev.notes || '',
           notes: ev.notes || '',
+          trial_open: true,
           status: ev.date < today ? 'completed' : 'upcoming',
           source: 'hub',
           hubUrl: ev.hubUrl || ''
@@ -241,12 +314,25 @@
   /* <img> con fallback automatico all'avatar generato */
   const logoImg = (src, alt, fallback) => `<img src="${YC.escapeHtml(src)}" alt="${YC.escapeHtml(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${fallback || ''}'">`;
 
-  function locInfo(id, fallback, lang, locations) {
+  function locInfo(id, fallback, lang, locations, fallbackUrl) {
+    const fbName = fallback && typeof fallback === 'object'
+      ? (fallback[lang] || fallback.ja || fallback.it || fallback.en || '')
+      : (fallback || '');
     const l = (locations || {})[id];
-    if (!l) { const n = fallback || id || '-'; return { name: n, url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(n), surface: '' }; }
-    const name = l[lang] || l.ja || fallback || id;
+    if (!l) {
+      const n = fbName || id || '-';
+      const u = (fallbackUrl && /^https?:\/\//i.test(fallbackUrl))
+        ? fallbackUrl
+        : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(n);
+      return { name: n, url: u, surface: '' };
+    }
+    const name = l[lang] || l.ja || fbName || id;
     const s = l.surface || {};
-    return { name, url: l.maps || l.url || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name), surface: typeof s === 'object' ? (s[lang] || s.ja || '') : s };
+    return {
+      name,
+      url: l.maps || l.url || fallbackUrl || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name),
+      surface: typeof s === 'object' ? (s[lang] || s.ja || '') : s
+    };
   }
 
   /* Punteggio sempre "nostri-loro". Supporta sia partite singole che triangolari. */
@@ -493,7 +579,7 @@
     if (n.getUTCMonth() < b.getUTCMonth() || (n.getUTCMonth() === b.getUTCMonth() && n.getUTCDate() < b.getUTCDate())) a--; return a;
   }
 
-  /* ---- Allenamenti (trainings.json) ---- */
+  /* ---- Allenamenti (trainings.json + Neon) ---- */
   function parseRange(t) { const m = String(t || '').match(/(\d{1,2}:\d{2})\s*[-–~]\s*(\d{1,2}:\d{2})/); return m ? { start: m[1].padStart(5, '0'), end: m[2].padStart(5, '0') } : { start: (String(t || '').match(/\d{1,2}:\d{2}/) || [''])[0], end: '' }; }
   function upcomingTrainings(list) {
     const today = YC.todayJST();
