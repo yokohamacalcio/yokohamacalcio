@@ -22,8 +22,23 @@
   const shift = (ym, d) => { const [y, m] = ym.split('-').map(Number); const dt = new Date(Date.UTC(y, m - 1 + d, 1)); return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1); };
 
   function describe(s, lang) {
-    const l = locs[s.location_id] || {}, venue = s.venue || l[lang] || l.ja || s.location_id || '';
-    return { date: s.date, time: s.start ? (s.end ? s.start + ' - ' + s.end : s.start) : '', venue, meet: s.meet_time || '', surface: s.surface || '', url: s.url || l.maps || '' };
+    const l = locs[s.location_id] || {};
+    const rawVenue = s.venue && typeof s.venue === 'object'
+      ? (s.venue[lang] || s.venue.ja || s.venue.it || s.venue.en || '')
+      : (s.venue || '');
+    const i18nLoc = s.locationI18n && typeof s.locationI18n === 'object'
+      ? (s.locationI18n[lang] || s.locationI18n.ja || s.locationI18n.it || s.locationI18n.en || '')
+      : '';
+    const venue = rawVenue || i18nLoc || s.location || l[lang] || l.ja || s.location_id || '';
+    const surf = s.surface || (typeof l.surface === 'object' ? (l.surface[lang] || l.surface.ja || '') : (l.surface || ''));
+    return {
+      date: s.date,
+      time: s.start ? (s.end ? s.start + ' - ' + s.end : s.start) : '',
+      venue,
+      meet: s.meet_time || s.meetTime || '',
+      surface: surf,
+      url: s.url || s.mapUrl || l.maps || l.url || ''
+    };
   }
   const items = () => [...sel].map(byId).filter(Boolean).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   function emit() { document.dispatchEvent(new CustomEvent('yc:booking', { detail: { items: items(), noDate } })); }
@@ -38,7 +53,9 @@
 
   function sessionCard(s) {
     const lang = YC.lang(), d = describe(s, lang), on = sel.has(s.id), ok = selectable(s);
-    const note = s.note && (s.note[lang] || s.note.ja || s.note.it || s.note.en);
+    const note = typeof s.note === 'string'
+      ? s.note
+      : ((s.note && (s.note[lang] || s.note.ja || s.note.it || s.note.en)) || s.notes || '');
     const venue = d.venue ? (d.url && /^https?:\/\//.test(d.url) ? `<a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${esc(d.venue)} <i class="fas fa-external-link-alt"></i></a>` : esc(d.venue)) : '';
     return `<div class="bk-session ${on ? 'on' : ''}">
       <div class="bk-s-top"><b>${esc(YC.data.fmtDate(s.date, lang))}</b><span class="bk-tag ${ok ? 'ok' : 'no'}">${ok ? t('b.trial_open') : t('b.team_only')}</span></div>
@@ -99,8 +116,25 @@
   YC.data.load(['trainings', 'locations']).then(d => {
     locs = d.locations || {};
     sessions = YC.data.upcomingTrainings(d.trainings);
-    month = sessions.length ? (sessions[0].date.slice(0, 7) < thisMonth() ? thisMonth() : sessions[0].date.slice(0, 7)) : thisMonth();
-    const first = sessions.find(selectable); if (first && first.date.slice(0, 7) === month) focus = first.date;
+
+    const preDates = (new URLSearchParams(location.search).get('dates') || '')
+      .split(',')
+      .map(x => x.trim())
+      .filter(Boolean);
+    if (preDates.length) {
+      preDates.forEach(dt => {
+        if (sel.size >= MAX) return;
+        const hit = sessions.find(s => s.date === dt && selectable(s));
+        if (hit) sel.add(hit.id);
+      });
+    }
+
+    const firstPicked = items()[0];
+    month = firstPicked
+      ? firstPicked.date.slice(0, 7)
+      : (sessions.length ? (sessions[0].date.slice(0, 7) < thisMonth() ? thisMonth() : sessions[0].date.slice(0, 7)) : thisMonth());
+    const first = firstPicked || sessions.find(selectable);
+    if (first && first.date.slice(0, 7) === month) focus = first.date;
     render(); emit();
   });
 })();
