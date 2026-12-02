@@ -1,6 +1,6 @@
 /* js/training.js — Sezione "Allenamenti e calendario" con griglia mensile, dettagli completi e selezione fino a 3 date prova.
-   Dati: trainings.json, matches.json, locations.json, opponents.json.
-   Richiede common.js e site-extras.css */
+   Dati: trainings.json + app (Neon), matches.json + app (Neon), locations.json, opponents.json.
+   Richiede common.js, data.js e site-extras.css */
 (function () {
   'use strict';
   const ROOT = document.getElementById('trainingRoot');
@@ -148,36 +148,56 @@
     return String(val);
   }
 
+  function resolveVenue(ev, lang) {
+    if (ev.loc && locations[ev.loc]) {
+      const locObj = locations[ev.loc];
+      return {
+        name: str(locObj[lang] || locObj.name || locObj.ja, lang) || ev.loc,
+        url: locObj.maps || locObj.url || ev.mapUrl || ''
+      };
+    }
+    const name = str(ev.venue, lang) || str(ev.locationI18n, lang) || ev.location || '';
+    return { name, url: ev.mapUrl || '' };
+  }
+
   function getAllEvents(lang) {
     const ev = [];
     trainings.forEach(t => {
       if (!t || !t.date) return;
-      ev.push({ 
-        kind: 'training', 
-        id: t.id || t.date, 
-        date: t.date, 
-        time: t.time || '', 
+      ev.push({
+        kind: 'training',
+        id: t.id || t.date,
+        date: t.date,
+        time: t.time || '',
         end: t.end || '',
-        loc: t.location_id, 
-        trial: !!t.trial_open, 
-        note: str(t.note || t.description, lang), 
-        title: str(t.title || t.name, lang) 
+        loc: t.location_id,
+        venue: t.venue,
+        location: t.location,
+        locationI18n: t.locationI18n,
+        mapUrl: t.mapUrl || t.url || '',
+        trial: t.trial_open !== false,
+        note: str(t.note || t.notes || t.description, lang),
+        title: str(t.titleI18n || t.title || t.name, lang)
       });
     });
     matches.forEach(m => {
       if (m.status !== 'upcoming' || !m.date) return;
       const oppObj = opponents[m.opponent_id] || {};
       const oppName = str(oppObj.name || m.opponent_name, lang) || 'Opponent';
-      ev.push({ 
-        kind: 'match', 
-        id: m.id, 
-        date: m.date, 
-        time: m.time || '', 
-        end: m.end || '', 
-        loc: m.location_id, 
+      ev.push({
+        kind: 'match',
+        id: m.id,
+        date: m.date,
+        time: m.time || '',
+        end: m.end || '',
+        loc: m.location_id,
+        venue: m.venue,
+        location: m.location,
+        locationI18n: m.locationI18n,
+        mapUrl: m.mapUrl || '',
         opp: m.opponent_id,
         title: `vs ${oppName}`,
-        note: str(m.note || m.description, lang)
+        note: str(m.note || m.notes || m.description, lang)
       });
     });
     ev.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
@@ -322,21 +342,19 @@
       if (ev.time) {
         meta.append(icon('fa-clock'), document.createTextNode(` ${ev.time}${ev.end ? ' - ' + ev.end : ''}`));
       }
-      
-      if (ev.kind === 'match' && ev.loc && locations[ev.loc]) {
-        const locObj = locations[ev.loc];
-        const locName = str(locObj.name, lang) || ev.loc;
+
+      const venue = resolveVenue(ev, lang);
+      if (venue.name) {
         const locSpan = h('span');
         locSpan.appendChild(icon('fa-map-marker-alt'));
-        
-        if (locObj.url) {
-          const locLink = h('a', null, ` ${locName}`);
-          locLink.href = locObj.url;
+        if (venue.url && /^https?:\/\//i.test(venue.url)) {
+          const locLink = h('a', null, ` ${venue.name}`);
+          locLink.href = venue.url;
           locLink.target = '_blank';
           locLink.rel = 'noopener noreferrer';
           locSpan.appendChild(locLink);
         } else {
-          locSpan.appendChild(document.createTextNode(` ${locName}`));
+          locSpan.appendChild(document.createTextNode(` ${venue.name}`));
         }
         meta.appendChild(locSpan);
       }
@@ -453,12 +471,16 @@
     ROOT.appendChild(info);
   }
 
-  Promise.all([
-    YC.fetchJson('trainings.json', []),
-    YC.fetchJson('matches.json', []),
-    YC.fetchJson('locations.json', {}),
-    YC.fetchJson('opponents.json', {})
-  ]).then(([t, m, l, o]) => {
+  const loader = YC.data && YC.data.load
+    ? YC.data.load(['trainings', 'matches', 'locations', 'opponents']).then(d => [d.trainings, d.matches, d.locations, d.opponents])
+    : Promise.all([
+        YC.fetchJson('trainings.json', []),
+        YC.fetchJson('matches.json', []),
+        YC.fetchJson('locations.json', {}),
+        YC.fetchJson('opponents.json', {})
+      ]);
+
+  loader.then(([t, m, l, o]) => {
     trainings = Array.isArray(t) ? t : [];
     matches = Array.isArray(m) ? m : [];
     locations = l && typeof l === 'object' ? l : {};
