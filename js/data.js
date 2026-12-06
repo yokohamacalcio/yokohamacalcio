@@ -33,8 +33,13 @@
   function fetchHubAppEvents() {
     if (!hubCache) {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
-      hubCache = fetch(HUB_EVENTS_URL, ctrl ? { signal: ctrl.signal } : undefined)
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+      const sep = HUB_EVENTS_URL.includes('?') ? '&' : '?';
+      const url = `${HUB_EVENTS_URL}${sep}t=${Date.now()}`;
+      hubCache = fetch(url, {
+        cache: 'no-store',
+        ...(ctrl ? { signal: ctrl.signal } : {})
+      })
         .then(r => (r.ok ? r.json() : {}))
         .then(d => {
           const map = new Map();
@@ -46,8 +51,8 @@
               }
             });
           };
-          add(d && d.events);
           add(d && d.appEvents);
+          add(d && d.events);
           return [...map.values()];
         })
         .catch(() => [])
@@ -101,10 +106,11 @@
     const today = YC.todayJST();
     const list = Array.isArray(baseMatches) ? baseMatches.slice() : [];
     const knownKeys = new Set();
-    const knownDateTimes = new Set();
+    const knownIds = new Set();
 
     list.forEach(m => {
       if (!m || !m.date) return;
+      if (m.id) knownIds.add(String(m.id));
       const oppIds = new Set([m.opponent_id, m.opponent]);
       if (Array.isArray(m.opponents)) {
         m.opponents.forEach(o => oppIds.add(typeof o === 'object' ? (o.opponent_id || o.id) : o));
@@ -120,16 +126,23 @@
           extractOpponentCandidates(val).forEach(k => knownKeys.add(`${m.date}|${k}`));
         });
       });
-      if (m.time) {
-        knownDateTimes.add(`${m.date}|${String(m.time).slice(0, 5)}`);
-      }
     });
 
     (appEvents || [])
       .filter(ev => ev && ev.type === 'match' && ev.date)
       .forEach(ev => {
-        const oppRaw = String(ev.title || '').replace(/^vs\.?\s+/i, '').trim();
+        if (ev.externalId && knownIds.has(String(ev.externalId))) return;
+        if (knownIds.has(String(ev.id))) return;
+
+        const stripVs = s => String(s || '').replace(/^vs\.?\s+/i, '').trim();
         const t18 = ev.titleI18n || {};
+        const oppRaw = stripVs(ev.title);
+        const oppI18n = {
+          ja: stripVs(t18.ja) || oppRaw,
+          it: stripVs(t18.it) || oppRaw,
+          en: stripVs(t18.en) || oppRaw
+        };
+
         const candidates = [
           ...extractOpponentCandidates(ev.title),
           ...extractOpponentCandidates(t18.ja),
@@ -138,7 +151,6 @@
         ];
 
         if (candidates.some(c => knownKeys.has(`${ev.date}|${c}`))) return;
-        if (ev.time && knownDateTimes.has(`${ev.date}|${String(ev.time).slice(0, 5)}`)) return;
 
         const oppId = resolveOpponentId(ev.title, opponents)
           || resolveOpponentId(t18.ja, opponents)
@@ -163,6 +175,7 @@
           opponent_id: oppId || oppRaw,
           opponent: oppId || oppRaw,
           opponent_name: oppRaw,
+          opponent_i18n: oppI18n,
           location_id: locId || '',
           venue: venueObj,
           location: ev.location || '',
@@ -185,33 +198,31 @@
     const today = YC.todayJST();
     const list = Array.isArray(baseTrainings) ? baseTrainings.slice() : [];
     const knownKeys = new Set();
-    const knownDateTimes = new Set();
+    const knownIds = new Set();
 
     list.forEach(tr => {
       if (!tr || !tr.date) return;
+      if (tr.id) knownIds.add(String(tr.id));
       const locId = tr.location_id || '';
       const l = (locations || {})[locId] || {};
       [locId, tr.location, tr.venue, tr.title, l.ja, l.it, l.en].forEach(val => {
         const k = normKey(typeof val === 'object' ? (val.ja || val.it || val.en) : val);
         if (k) knownKeys.add(`${tr.date}|${k}`);
       });
-      const parsed = parseRange(tr.time);
-      if (parsed.start) {
-        knownDateTimes.add(`${tr.date}|${parsed.start}`);
-      }
     });
 
     (appEvents || [])
       .filter(ev => ev && ev.type === 'training' && ev.date)
       .forEach(ev => {
+        if (ev.externalId && knownIds.has(String(ev.externalId))) return;
+        if (knownIds.has(String(ev.id))) return;
+
         const l18 = ev.locationI18n || {};
         const candidates = [ev.location, ev.title, l18.ja, l18.it, l18.en]
           .map(normKey)
           .filter(Boolean);
 
         if (candidates.some(c => knownKeys.has(`${ev.date}|${c}`))) return;
-        const parsed = parseRange(ev.time);
-        if (parsed.start && knownDateTimes.has(`${ev.date}|${parsed.start}`)) return;
 
         const locId = resolveLocationId(ev, locations);
         const venueObj = (ev.location || l18.ja || l18.it || l18.en)
@@ -279,11 +290,9 @@
     })).then(() => out);
   }
 
-  /* Categoria: 'official' (admin) e 'league' (sito) sono equivalenti */
   const normCat = c => (c === 'official' ? 'league' : (CAT[c] ? c : 'friendly'));
   const catBadge = (c, lang) => { const k = CAT[normCat(c)]; return { cls: k.cls, label: k[lang] || k.ja }; };
 
-  /* Data in fuso orario del Giappone (JST), mai slittata */
   function fmtDate(date, lang, opt) {
     if (!date) return '';
     const d = new Date(String(date).trim().replace(/\./g, '-').slice(0, 10) + 'T12:00:00+09:00');
@@ -292,7 +301,6 @@
   }
   const ts = (date, time) => new Date(date + 'T' + (time || '00:00') + ':00+09:00').getTime();
 
-  /* ---- Avversari e loghi ---- */
   function hue(str) { let h = 0; for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h); return Math.abs(h) % 360; }
   function hsl2hex(h, s, l) {
     s /= 100; l /= 100; const a = s * Math.min(l, 1 - l);
@@ -305,13 +313,12 @@
   function oppInfo(m, lang, opponents) {
     const oppId = (m && (m.opponent_id || m.opponent)) || '';
     const o = (opponents || {})[oppId];
-    const names = (o && o.name) || {};
+    const names = (o && o.name) || (m && m.opponent_i18n) || {};
     const name = names[lang] || names.ja || (m && m.opponent_name) || oppId || 'Opponent';
     const latin = names.en || names.it || (String(name).replace(/[^\x00-\x7F]/g, '').trim()) || name;
     const avatar = avatarUrl(oppId, latin);
     return { name, logo: (o && o.logo) || avatar, avatar };
   }
-  /* <img> con fallback automatico all'avatar generato */
   const logoImg = (src, alt, fallback) => `<img src="${YC.escapeHtml(src)}" alt="${YC.escapeHtml(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${fallback || ''}'">`;
 
   function locInfo(id, fallback, lang, locations, fallbackUrl) {
@@ -335,7 +342,6 @@
     };
   }
 
-  /* Punteggio sempre "nostri-loro". Supporta sia partite singole che triangolari. */
   function scoreParts(m) {
     if (!m) return { ours: null, theirs: null, text: '-', left: '-' };
     if (m.sub_matches && m.sub_matches.length > 0) {
@@ -368,7 +374,6 @@
   }
   const result = m => { const s = scoreParts(m); return s.ours == null ? null : (s.ours > s.theirs ? 'W' : s.ours === s.theirs ? 'D' : 'L'); };
 
-  /* ---- Giocatori ---- */
   function findPlayer(players, q) {
     if (!q || q === 'なし' || q === 'Nessuno' || !players || !players.length) return null;
     const t = YC.cleanStr(q); if (!t) return null;
@@ -396,7 +401,6 @@
     }).filter(Boolean).join(', ');
   }
 
-  /* Parsing dei gol/assist con quantificatore ("小金井 健斗 x2" -> { name: "小金井 健斗", count: 2 }) */
   function parsePlayerTextCounts(text) {
     const result = [];
     if (!text || typeof text !== 'string' || text === 'なし' || text === 'Nessuno') return result;
@@ -416,7 +420,6 @@
     return result;
   }
 
-  /* Parsing dei portieri e gol subiti ("御村 葵(1)" -> { name: "御村 葵", conceded: 1, cleanSheet: false }) */
   function parseGoalkeepers(text, defaultConceded) {
     const result = [];
     if (!text || typeof text !== 'string' || text === 'なし' || text === 'Nessuno') return result;
@@ -434,7 +437,6 @@
     return result;
   }
 
-  /* Estrazione unificata di tutti gli eventi (marcatori, assist, sanzioni, portieri) da partite o triangolari */
   function getMatchEvents(m) {
     const scorers = [];
     const assists = [];
@@ -477,7 +479,6 @@
     return { scorers, assists, yellows, reds, goalkeepers, mvps };
   }
 
-  /* Aggregazione completa statistiche squadra e singoli giocatori */
   function computeStats(matches, players) {
     const team = { total: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0 };
     const playerStats = {};
@@ -572,14 +573,12 @@
     return { team, players: playerStats };
   }
 
-  /* Calcolo età da data di nascita */
   function age(birth) {
     if (!birth) return null; const b = new Date(birth); if (isNaN(b)) return null;
     const n = new Date(Date.now() + 9 * 3600e3); let a = n.getUTCFullYear() - b.getUTCFullYear();
     if (n.getUTCMonth() < b.getUTCMonth() || (n.getUTCMonth() === b.getUTCMonth() && n.getUTCDate() < b.getUTCDate())) a--; return a;
   }
 
-  /* ---- Allenamenti (trainings.json + Neon) ---- */
   function parseRange(t) { const m = String(t || '').match(/(\d{1,2}:\d{2})\s*[-–~]\s*(\d{1,2}:\d{2})/); return m ? { start: m[1].padStart(5, '0'), end: m[2].padStart(5, '0') } : { start: (String(t || '').match(/\d{1,2}:\d{2}/) || [''])[0], end: '' }; }
   function upcomingTrainings(list) {
     const today = YC.todayJST();
