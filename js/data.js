@@ -61,18 +61,25 @@
     return hubCache;
   }
 
-  const normKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const normKey = s => String(s || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s\u3000・\-_/()（）【】[\]]+/g, '');
 
   function extractOpponentCandidates(raw) {
     const s = String(raw || '').trim();
     if (!s) return [];
     const out = new Set();
     const full = normKey(s.replace(/^vs\.?\s+/i, ''));
-    if (full) out.add(full);
+    if (full.length >= 2) out.add(full);
     const vsMatch = s.match(/(?:^|\s)vs\.?\s+(.+)$/i);
     if (vsMatch && vsMatch[1]) {
       const afterVs = normKey(vsMatch[1]);
-      if (afterVs) out.add(afterVs);
+      if (afterVs.length >= 2) out.add(afterVs);
+      vsMatch[1].split(/[/／・,&]/).forEach(part => {
+        const p = normKey(part);
+        if (p.length >= 2) out.add(p);
+      });
     }
     return [...out];
   }
@@ -81,10 +88,11 @@
     const candidates = extractOpponentCandidates(rawName);
     if (!candidates.length || !opponents || typeof opponents !== 'object') return '';
     for (const [id, o] of Object.entries(opponents)) {
-      if (candidates.includes(normKey(id))) return id;
+      const idNorm = normKey(id);
+      if (candidates.some(c => c === idNorm || (idNorm.length >= 3 && c.includes(idNorm)))) return id;
       const n = (o && o.name) || {};
-      const names = [n.ja, n.it, n.en, n.es].map(normKey).filter(Boolean);
-      if (candidates.some(c => names.includes(c))) return id;
+      const names = [n.ja, n.it, n.en, n.es].map(normKey).filter(x => x.length >= 2);
+      if (candidates.some(c => names.some(nm => c === nm || c.includes(nm) || nm.includes(c)))) return id;
     }
     return '';
   }
@@ -92,25 +100,28 @@
   function resolveLocationId(ev, locations) {
     if (!ev || !locations || typeof locations !== 'object') return '';
     const i18n = ev.locationI18n || {};
-    const candidates = [ev.location, i18n.ja, i18n.it, i18n.en].map(normKey).filter(Boolean);
+    const candidates = [ev.location, i18n.ja, i18n.it, i18n.en].map(normKey).filter(x => x.length >= 2);
     if (!candidates.length) return '';
     for (const [id, l] of Object.entries(locations)) {
-      if (candidates.includes(normKey(id))) return id;
-      const names = [l && l.ja, l && l.it, l && l.en, l && l.name].map(normKey).filter(Boolean);
-      if (candidates.some(c => names.includes(c))) return id;
+      const idNorm = normKey(id);
+      if (candidates.some(c => c === idNorm)) return id;
+      const names = [l && l.ja, l && l.it, l && l.en, l && l.name].map(normKey).filter(x => x.length >= 2);
+      if (candidates.some(c => names.some(nm => c === nm || c.includes(nm) || nm.includes(c)))) return id;
     }
     return '';
   }
 
   function buildMergedMatches(baseMatches, appEvents, opponents, locations) {
     const today = YC.todayJST();
-    const list = Array.isArray(baseMatches) ? baseMatches.slice() : [];
-    const knownKeys = new Set();
-    const knownIds = new Set();
+    const list = Array.isArray(baseMatches) ? baseMatches.map(m => Object.assign({}, m)) : [];
+    const byId = new Map();
+    const byDateTokens = new Map();
 
     list.forEach(m => {
       if (!m || !m.date) return;
-      if (m.id) knownIds.add(String(m.id));
+      if (m.id) byId.set(String(m.id), m);
+
+      const tokens = new Set();
       const oppIds = new Set([m.opponent_id, m.opponent]);
       if (Array.isArray(m.opponents)) {
         m.opponents.forEach(o => oppIds.add(typeof o === 'object' ? (o.opponent_id || o.id) : o));
@@ -123,17 +134,18 @@
         const o = (opponents || {})[oppId] || {};
         const n = o.name || {};
         [oppId, m.opponent_name, n.ja, n.it, n.en].forEach(val => {
-          extractOpponentCandidates(val).forEach(k => knownKeys.add(`${m.date}|${k}`));
+          extractOpponentCandidates(val).forEach(k => tokens.add(k));
         });
       });
+
+      const arr = byDateTokens.get(m.date) || [];
+      arr.push({ match: m, tokens: [...tokens] });
+      byDateTokens.set(m.date, arr);
     });
 
     (appEvents || [])
       .filter(ev => ev && ev.type === 'match' && ev.date)
       .forEach(ev => {
-        if (ev.externalId && knownIds.has(String(ev.externalId))) return;
-        if (knownIds.has(String(ev.id))) return;
-
         const stripVs = s => String(s || '').replace(/^vs\.?\s+/i, '').trim();
         const t18 = ev.titleI18n || {};
         const oppRaw = stripVs(ev.title);
@@ -150,7 +162,35 @@
           ...extractOpponentCandidates(t18.en)
         ];
 
-        if (candidates.some(c => knownKeys.has(`${ev.date}|${c}`))) return;
+        // Cerca se esiste già in matches.json (per externalId/id oppure stessa data + avversario simile)
+        let existing = (ev.externalId && byId.get(String(ev.externalId))) || byId.get(String(ev.id)) || null;
+        if (!existing) {
+          const sameDay = byDateTokens.get(ev.date) || [];
+          const hit = sameDay.find(entry =>
+            candidates.some(c => entry.tokens.some(tk => c === tk || c.includes(tk) || tk.includes(c)))
+          );
+          if (hit) existing = hit.match;
+        }
+
+        if (existing) {
+          // Arricchisce il match del sito con i dettagli dell'app senza duplicare la card
+          if (!existing.meet_time && ev.meetTime) {
+            existing.meet_time = ev.meetTime;
+            existing.meetTime = ev.meetTime;
+          }
+          if (!existing.time && ev.time) existing.time = ev.time;
+          if (!existing.mapUrl && ev.mapUrl) existing.mapUrl = ev.mapUrl;
+          if (!existing.location_id) {
+            const locId = resolveLocationId(ev, locations);
+            if (locId) existing.location_id = locId;
+          }
+          if (!existing.venue && !existing.location && ev.location) {
+            existing.location = ev.location;
+            existing.locationI18n = ev.locationI18n || {};
+          }
+          if (ev.hubUrl) existing.hubUrl = ev.hubUrl;
+          return;
+        }
 
         const oppId = resolveOpponentId(ev.title, opponents)
           || resolveOpponentId(t18.ja, opponents)
@@ -196,33 +236,53 @@
 
   function buildMergedTrainings(baseTrainings, appEvents, locations) {
     const today = YC.todayJST();
-    const list = Array.isArray(baseTrainings) ? baseTrainings.slice() : [];
-    const knownKeys = new Set();
-    const knownIds = new Set();
+    const list = Array.isArray(baseTrainings) ? baseTrainings.map(tr => Object.assign({}, tr)) : [];
+    const byId = new Map();
+    const byDateTokens = new Map();
 
     list.forEach(tr => {
       if (!tr || !tr.date) return;
-      if (tr.id) knownIds.add(String(tr.id));
+      if (tr.id) byId.set(String(tr.id), tr);
       const locId = tr.location_id || '';
       const l = (locations || {})[locId] || {};
-      [locId, tr.location, tr.venue, tr.title, l.ja, l.it, l.en].forEach(val => {
-        const k = normKey(typeof val === 'object' ? (val.ja || val.it || val.en) : val);
-        if (k) knownKeys.add(`${tr.date}|${k}`);
-      });
+      const tokens = [locId, tr.location, tr.venue, tr.title, l.ja, l.it, l.en]
+        .map(val => normKey(typeof val === 'object' ? (val.ja || val.it || val.en) : val))
+        .filter(k => k.length >= 2);
+      const arr = byDateTokens.get(tr.date) || [];
+      arr.push({ training: tr, tokens });
+      byDateTokens.set(tr.date, arr);
     });
 
     (appEvents || [])
       .filter(ev => ev && ev.type === 'training' && ev.date)
       .forEach(ev => {
-        if (ev.externalId && knownIds.has(String(ev.externalId))) return;
-        if (knownIds.has(String(ev.id))) return;
-
         const l18 = ev.locationI18n || {};
         const candidates = [ev.location, ev.title, l18.ja, l18.it, l18.en]
           .map(normKey)
-          .filter(Boolean);
+          .filter(k => k.length >= 2);
 
-        if (candidates.some(c => knownKeys.has(`${ev.date}|${c}`))) return;
+        let existing = (ev.externalId && byId.get(String(ev.externalId))) || byId.get(String(ev.id)) || null;
+        if (!existing) {
+          const sameDay = byDateTokens.get(ev.date) || [];
+          const hit = sameDay.find(entry =>
+            candidates.some(c => entry.tokens.some(tk => c === tk || c.includes(tk) || tk.includes(c)))
+          );
+          if (hit) existing = hit.training;
+        }
+
+        if (existing) {
+          if (!existing.meet_time && ev.meetTime) {
+            existing.meet_time = ev.meetTime;
+            existing.meetTime = ev.meetTime;
+          }
+          if (!existing.time && ev.time) existing.time = ev.time;
+          if (!existing.url && !existing.mapUrl && ev.mapUrl) {
+            existing.url = ev.mapUrl;
+            existing.mapUrl = ev.mapUrl;
+          }
+          if (ev.hubUrl) existing.hubUrl = ev.hubUrl;
+          return;
+        }
 
         const locId = resolveLocationId(ev, locations);
         const venueObj = (ev.location || l18.ja || l18.it || l18.en)
