@@ -112,6 +112,156 @@
 }
 </script>
 <!-- SCHEMA_EVENTS_END -->
+
+<style>
+/* Allineamento estetico del Match Center con le schede .mc di matches.html */
+.match-center-section .match-center-swipe-track {
+  align-items: stretch;
+}
+.match-center-section .match-past-box,
+.match-center-section .next-match-hero {
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.match-center-section .match-past-box {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 18px rgba(0, 60, 130, .06);
+}
+.match-center-section .match-past-box:hover {
+  border-color: #bae6fd;
+  box-shadow: 0 8px 24px rgba(0, 60, 130, .10);
+}
+.match-center-section .next-match-hero {
+  background: #0A1E36;
+  border: 1.5px solid #12A0D7;
+  box-shadow: 0 8px 26px rgba(10, 30, 54, .18);
+}
+
+/* Header & badge coerenti con matches.html */
+.match-center-section .mc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.match-center-section .match-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.match-center-section .next-match-hero .mc-badge.badge-ha {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  border-color: rgba(255, 255, 255, .24);
+}
+.match-center-section .next-match-hero .mc-date {
+  color: rgba(255, 255, 255, .82);
+}
+
+/* Info bar compatta e pulita */
+.match-center-section .match-info-hero-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: .82rem;
+}
+.match-center-section .match-past-box .match-info-hero-bar {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+}
+.match-center-section .next-match-hero .match-info-hero-bar {
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .92);
+}
+.match-center-section .match-info-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+.match-center-section .match-past-box .match-info-item a {
+  color: var(--dark-navy, #003c82);
+  font-weight: 700;
+  text-decoration: none;
+}
+.match-center-section .match-past-box .match-info-item a:hover {
+  text-decoration: underline;
+}
+.match-center-section .next-match-hero .match-info-item a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.match-center-section .next-match-hero .match-info-item a:hover {
+  color: #12A0D7;
+  text-decoration: underline;
+}
+
+/* Footer card allineato a .mc-foot / .mc-btn */
+.match-center-section .mc-center-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.match-center-section .match-past-box .mc-center-foot {
+  border-top: 1px solid #f1f5f9;
+}
+.match-center-section .next-match-hero .mc-center-foot {
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.match-center-section .mc-center-foot .mc-btn {
+  text-decoration: none;
+}
+.match-center-section .next-match-hero .add-to-cal-btn {
+  background: rgba(255, 255, 255, .10);
+  border: 1px solid rgba(255, 255, 255, .24);
+  color: #fff;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: .82rem;
+  padding: 7px 12px;
+  transition: background .15s, border-color .15s;
+}
+.match-center-section .next-match-hero .add-to-cal-btn:hover {
+  background: rgba(255, 255, 255, .18);
+  border-color: #12A0D7;
+}
+.match-center-section .next-match-hero .btn-match-detail-hero {
+  background: #12A0D7;
+  color: #fff;
+  border: 1px solid #12A0D7;
+  border-radius: 9px;
+  font-weight: 800;
+  font-size: .82rem;
+  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: background .15s, transform .15s;
+}
+.match-center-section .next-match-hero .btn-match-detail-hero:hover {
+  background: #0e8ec0;
+}
+</style>
 </head>
 <body>
 <script>YC.mountHeader('home')</script>
@@ -284,7 +434,7 @@ YC.register({
     'i.values_title': '私たちのコアバリュー', 'i.val1_h': '個人の成長、チームの進化', 'i.val1_d': '個々の判断力と役割意識がつながる組織的フットボール', 'i.val2_h': '楽しくも、真剣に', 'i.val2_d': '妥協せずトレーニングに励み、達成感と勝利の喜びを分かち合う', 'i.val3_h': '組織と連動 (Gioco di Squadra)', 'i.val3_d': 'ポジショニング、連動した守備、素早い切り替えの徹底', 'i.about_more': 'クラブ紹介・歴史の詳細はこちら',
     'i.join_title': '体験参加の流れ', 'i.s1_h': '日程を選ぶ', 'i.s1_d': '練習カレンダーから希望日を1〜3つ選び、フォームから申し込みます。', 'i.s2_h': '3回体験する', 'i.s2_d': '入部前に3回の体験参加をお願いしています（1回500円）。ブランクがあっても大歓迎です。', 'i.s3_h': 'チームの一員に', 'i.s3_d': '月会費2,000円。月2回以上の参加が目安です。18〜40歳の経験者が対象です。',
     'i.rec_title': '新メンバー募集中！(18〜40歳経験者)', 'i.rec_desc': '組織的なイタリアンフットボールを体感しませんか？真剣に勝利を目指しながら、共に進化できる仲間を探しています。体験参加をお待ちしています！', 'i.rec_btn': '体験参加を申し込む',
-    'i.res_title': '試合結果・日程', 'i.res_all': '全試合日程・詳細はこちら', 'i.last': '前節結果', 'i.next': '次戦', 'i.detail': '詳細', 'i.no_next': '現在、次の試合日程を調整中です。対戦相手も募集しています！', 'i.req_friendly': '練習試合を申し込む', 'i.cd_title': 'キックオフまで', 'i.cd_d': '日', 'i.cd_h': '時間', 'i.cd_m': '分', 'i.cd_s': '秒', 'i.cal_add': 'カレンダーに追加',
+    'i.res_title': '試合結果・日程', 'i.res_all': '全試合日程・詳細はこちら', 'i.last': '前節結果', 'i.next': '次戦', 'i.live': 'LIVE', 'i.detail': '詳細', 'i.no_next': '現在、次の試合日程を調整中です。対戦相手も募集しています！', 'i.req_friendly': '練習試合を申し込む', 'i.cd_title': 'キックオフまで', 'i.cd_d': '日', 'i.cd_h': '時間', 'i.cd_m': '分', 'i.cd_s': '秒', 'i.cal_add': 'カレンダーに追加', 'i.surface': 'ピッチ', 'i.win': '勝', 'i.draw': '分', 'i.loss': '負',
     'i.gal_title': 'フォトギャラリー', 'i.shop_title': '公式オンラインショップ', 'i.shop_card': 'Yokohama Calcio オフィシャルグッズ', 'i.shop_desc': 'Tシャツ、キャップ、キーホルダー、マフラータオルなどのオリジナルグッズを取り揃えています。売上収益はチームの活動費として大切に活用させていただきます。', 'i.shop_btn': '公式ショップを見る',
     'i.sp_title': 'パートナー＆スポンサー',
     'i.sp_tier_official': 'オフィシャルパートナー', 'i.sp_official': 'オフィシャルパートナー', 'i.sp_carcar_desc': '横浜のタイヤ交換・持ち込みタイヤ専門店。タイヤの直送にも対応。', 'i.sp_visit': '公式サイトを見る',
@@ -297,7 +447,7 @@ YC.register({
     'i.values_title': 'I nostri Valori Fondamentali', 'i.val1_h': 'Crescita Individuale, Evoluzione di Squadra', 'i.val1_d': 'Sviluppo tattico e presa di decisione a servizio del collettivo.', 'i.val2_h': 'Serietà e Divertimento', 'i.val2_d': 'Impegno massimo in allenamento per condividere la gioia della vittoria.', 'i.val3_h': 'Organizzazione e Sinergia (Gioco di Squadra)', 'i.val3_d': 'Lettura degli spazi, difesa coordinata e transizioni veloci.', 'i.about_more': 'Scopri di più sulla storia e la filosofia del club',
     'i.join_title': 'Come provare con noi', 'i.s1_h': 'Scegli la data', 'i.s1_d': 'Dal calendario degli allenamenti scegli da 1 a 3 date e invia la richiesta dal modulo.', 'i.s2_h': 'Fai 3 prove', 'i.s2_d': 'Prima dell\'iscrizione servono 3 prove (500 yen a prova). Anche dopo una pausa dal calcio.', 'i.s3_h': 'Entra in squadra', 'i.s3_d': 'Quota mensile 2.000 yen, almeno 2 presenze al mese. Età 18–40 anni con esperienza.',
     'i.rec_title': 'Cercasi Nuovi Giocatori! (18–40 anni con esperienza)', 'i.rec_desc': 'Vuoi provare l\'organizzazione del calcio tattico italiano a Yokohama? Cerchiamo compagni con cui crescere puntando seriamente al risultato. Ti aspettiamo per una prova!', 'i.rec_btn': 'Prenota una prova',
-    'i.res_title': 'Calendario e Risultati', 'i.res_all': 'Vedi tutte le partite', 'i.last': 'Ultimo Match', 'i.next': 'Prossimo Match', 'i.detail': 'Dettagli', 'i.no_next': 'Stiamo programmando le prossime partite. Cerchi una squadra per un\'amichevole?', 'i.req_friendly': 'Organizza un\'amichevole', 'i.cd_title': 'Calcio d\'inizio tra', 'i.cd_d': 'gg', 'i.cd_h': 'ore', 'i.cd_m': 'min', 'i.cd_s': 'sec', 'i.cal_add': 'Aggiungi al Calendario',
+    'i.res_title': 'Calendario e Risultati', 'i.res_all': 'Vedi tutte le partite', 'i.last': 'Ultimo Match', 'i.next': 'Prossimo Match', 'i.live': 'IN DIRETTA', 'i.detail': 'Dettagli', 'i.no_next': 'Stiamo programmando le prossime partite. Cerchi una squadra per un\'amichevole?', 'i.req_friendly': 'Organizza un\'amichevole', 'i.cd_title': 'Calcio d\'inizio tra', 'i.cd_d': 'gg', 'i.cd_h': 'ore', 'i.cd_m': 'min', 'i.cd_s': 'sec', 'i.cal_add': 'Aggiungi al Calendario', 'i.surface': 'Superficie', 'i.win': 'V', 'i.draw': 'N', 'i.loss': 'P',
     'i.gal_title': 'Galleria Fotografica', 'i.shop_title': 'Online Shop Ufficiale', 'i.shop_card': 'Merchandising Ufficiale Yokohama Calcio', 'i.shop_desc': 'Scopri t-shirt, cappellini, portachiavi e sciarpe per tifare la squadra. Il ricavato sostiene le attività del club.', 'i.shop_btn': 'Visita lo Store Ufficiale',
     'i.sp_title': 'Partner & Sponsor',
     'i.sp_tier_official': 'Official Partner', 'i.sp_official': 'Official Partner', 'i.sp_carcar_desc': 'Specialisti nel cambio e nel montaggio di pneumatici a Yokohama, anche con spedizione diretta.', 'i.sp_visit': 'Visita il sito',
@@ -307,10 +457,10 @@ YC.register({
     'i.about_title': 'About Yokohama Calcio', 'i.about_sub': 'Italian-style Amateur Football Club in Yokohama',
     'i.about_p1': 'Yokohama Calcio is an amateur football club founded in 2025 in Yokohama. Inspired by the organised tactical approach of Italian football, we aim to be a team where every player understands their role and moves in sync.',
     'i.about_p2': 'Guided by the philosophy “Individual Growth, Team Evolution”, we bring together players of all ages and backgrounds who take football seriously.',
-    'i.values_title': 'Our Core Values', 'i.val1_h': 'Individual Growth, Team Evolution', 'i.val1_d': 'Developing decision-making and tactical awareness to serve the team.', 'i.val2_h': 'Enjoyable, yet Serious', 'i.val2_d': 'Training passionately to share the satisfaction of accomplishment and victory.', 'i.val3_h': 'Positioning, organized defense, and rapid transitions.', 'i.about_more': 'Learn more about club history & philosophy',
+    'i.values_title': 'Our Core Values', 'i.val1_h': 'Individual Growth, Team Evolution', 'i.val1_d': 'Developing decision-making and tactical awareness to serve the team.', 'i.val2_h': 'Enjoyable, yet Serious', 'i.val2_d': 'Training passionately to share the satisfaction of accomplishment and victory.', 'i.val3_h': 'Organisation & Teamwork (Gioco di Squadra)', 'i.val3_d': 'Positioning, organized defense, and rapid transitions.', 'i.about_more': 'Learn more about club history & philosophy',
     'i.join_title': 'How to try us out', 'i.s1_h': 'Pick a date', 'i.s1_d': 'Choose 1 to 3 dates from the training calendar and send your request through the form.', 'i.s2_h': 'Do 3 trials', 'i.s2_d': '3 trial sessions are required before joining (500 yen each). A break from the game is fine.', 'i.s3_h': 'Join the squad', 'i.s3_d': 'Monthly fee 2,000 yen, at least 2 sessions a month. Ages 18–40 with experience.',
     'i.rec_title': 'Recruiting New Players! (18–40 yrs experienced)', 'i.rec_desc': 'Want to experience tactical Italian football in Yokohama? We are looking for teammates to grow with while aiming seriously for results. Come and try!', 'i.rec_btn': 'Book a trial',
-    'i.res_title': 'Matches & Results', 'i.res_all': 'View All Matches', 'i.last': 'Last Match', 'i.next': 'Next Match', 'i.detail': 'Details', 'i.no_next': 'Next match date is being scheduled. Looking for a friendly match?', 'i.req_friendly': 'Request Friendly Match', 'i.cd_title': 'Countdown to Kick-off', 'i.cd_d': 'd', 'i.cd_h': 'h', 'i.cd_m': 'm', 'i.cd_s': 's', 'i.cal_add': 'Add to Calendar',
+    'i.res_title': 'Matches & Results', 'i.res_all': 'View All Matches', 'i.last': 'Last Match', 'i.next': 'Next Match', 'i.live': 'LIVE', 'i.detail': 'Details', 'i.no_next': 'Next match date is being scheduled. Looking for a friendly match?', 'i.req_friendly': 'Request Friendly Match', 'i.cd_title': 'Countdown to Kick-off', 'i.cd_d': 'd', 'i.cd_h': 'h', 'i.cd_m': 'm', 'i.cd_s': 's', 'i.cal_add': 'Add to Calendar', 'i.surface': 'Pitch', 'i.win': 'W', 'i.draw': 'D', 'i.loss': 'L',
     'i.gal_title': 'Photo Gallery', 'i.shop_title': 'Official Online Shop', 'i.shop_card': 'Yokohama Calcio Official Merchandise', 'i.shop_desc': 'Discover t-shirts, caps, keychains, and scarves to support the team. Proceeds fund the club\'s activities.', 'i.shop_btn': 'Visit Official Store',
     'i.sp_title': 'Partners & Sponsors',
     'i.sp_tier_official': 'Official Partner', 'i.sp_official': 'Official Partner', 'i.sp_carcar_desc': 'Tire change and installation specialists in Yokohama, with direct tire delivery.', 'i.sp_visit': 'Visit website',
@@ -327,21 +477,50 @@ let D = null, countdownTimer = null;
 const safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : '#');
 
 function lastMatch() {
-  return (D.matches || []).filter(m => m.status === 'past' || m.status === 'live').sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).pop();
+  return (D.matches || [])
+    .filter(m => m.status === 'past' || m.status === 'completed' || m.status === 'live')
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))
+    .pop();
 }
+
 function nextMatch() {
   const now = Date.now();
-  return (D.matches || []).filter(m => m.status === 'upcoming' && YC.data.ts(m.date, m.time) > now - 6 * 3600e3)
+  return (D.matches || [])
+    .filter(m => m.status === 'upcoming' && YC.data.ts(m.date, m.time) > now - 6 * 3600e3)
     .sort((a, b) => YC.data.ts(a.date, a.time) - YC.data.ts(b.date, b.time))[0];
 }
-const venueLine = (loc, dark) => `<div class="match-info-item"><i class="fas fa-map-marker-alt" style="color:${dark ? 'var(--primary-sky)' : 'var(--dark-navy)'}"></i><a href="${esc(safeUrl(loc.url))}" target="_blank" rel="noopener noreferrer">${esc(loc.name)} <i class="fas fa-external-link-alt" style="font-size:.65rem;opacity:.7"></i></a></div>`;
+
+function isTriangularMatch(m) {
+  return m.type === 'triangular' || m.category === 'triangular' || m.isTriangular
+    || (m.sub_matches && m.sub_matches.length > 0)
+    || (m.subMatches && m.subMatches.length > 0)
+    || (Array.isArray(m.opponents) && m.opponents.length > 1);
+}
+
+function matchTitleText(m, lang) {
+  const d = YC.data;
+  if (isTriangularMatch(m)) {
+    const rawOpps = Array.isArray(m.opponents) ? m.opponents : (m.sub_matches || m.subMatches || []);
+    const names = rawOpps.map(item => {
+      const oppId = typeof item === 'object' ? (item.opponent_id || item.opponent || item.id) : item;
+      return d.oppInfo({ opponent_id: oppId }, lang, D.opponents).name;
+    }).filter(Boolean);
+    const unique = [...new Set(names)];
+    if (unique.length) return 'vs ' + unique.join(' / ');
+  }
+  const o = d.oppInfo(m, lang, D.opponents);
+  return 'vs ' + o.name;
+}
+
+const venueLine = (loc, dark) => `<div class="match-info-item"><i class="fas fa-map-marker-alt" style="color:${dark ? '#12A0D7' : 'var(--dark-navy, #003c82)'}"></i><a href="${esc(safeUrl(loc.url))}" target="_blank" rel="noopener noreferrer">${esc(loc.name)} <i class="fas fa-external-link-alt" style="font-size:.65rem;opacity:.7"></i></a></div>`;
 
 function getMatchScorersText(m, lang, D) {
   if (m.scorers && m.scorers.trim()) {
     return YC.data.translatePlayerText(m.scorers, lang, D.players);
   }
-  if (m.sub_matches && m.sub_matches.length > 0) {
-    const list = m.sub_matches.map(sub => sub.scorers && sub.scorers.trim()).filter(Boolean);
+  const subList = m.sub_matches || m.subMatches || [];
+  if (subList.length > 0) {
+    const list = subList.map(sub => sub.scorers && sub.scorers.trim()).filter(Boolean);
     if (list.length > 0) {
       return YC.data.translatePlayerText(list.join(', '), lang, D.players);
     }
@@ -353,8 +532,9 @@ function getMatchAssistsText(m, lang, D) {
   if (m.assists && m.assists.trim()) {
     return YC.data.translatePlayerText(m.assists, lang, D.players);
   }
-  if (m.sub_matches && m.sub_matches.length > 0) {
-    const list = m.sub_matches.map(sub => sub.assists && sub.assists.trim()).filter(Boolean);
+  const subList = m.sub_matches || m.subMatches || [];
+  if (subList.length > 0) {
+    const list = subList.map(sub => sub.assists && sub.assists.trim()).filter(Boolean);
     if (list.length > 0) {
       return YC.data.translatePlayerText(list.join(', '), lang, D.players);
     }
@@ -366,8 +546,9 @@ function getMatchMVPText(m, lang, D) {
   if (m.mvp && m.mvp.trim()) {
     return YC.data.translatePlayerText(m.mvp, lang, D.players);
   }
-  if (m.sub_matches && m.sub_matches.length > 0) {
-    const list = m.sub_matches.map(sub => sub.mvp && sub.mvp.trim()).filter(Boolean);
+  const subList = m.sub_matches || m.subMatches || [];
+  if (subList.length > 0) {
+    const list = subList.map(sub => sub.mvp && sub.mvp.trim()).filter(Boolean);
     if (list.length > 0) {
       const unique = [...new Set(list)];
       return YC.data.translatePlayerText(unique.join(', '), lang, D.players);
@@ -378,45 +559,76 @@ function getMatchMVPText(m, lang, D) {
 
 function lastHtml(m) {
   const lang = YC.lang(), d = YC.data;
-  const loc = d.locInfo(m.location_id, m.venue, lang, D.locations);
+  const loc = d.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl);
   const badge = d.catBadge(m.category, lang);
-  const isTriangular = m.type === 'triangular' || m.category === 'triangular' || m.isTriangular || (m.sub_matches && m.sub_matches.length > 0);
-  const badgeTri = isTriangular ? `<span class="match-badge badge-tournament">3角戦</span>` : '';
+  const home = m.isHome !== false;
+  const live = m.status === 'live';
+  const res = d.result(m);
+  const resLabel = res ? (res === 'W' ? t('i.win') : res === 'D' ? t('i.draw') : t('i.loss')) : '';
+  const isTriangular = isTriangularMatch(m);
+  const badgeTri = isTriangular ? `<span class="mc-badge badge-tournament">3角戦</span>` : '';
+
+  const heads = `<span class="mc-badge badge-official">${t('i.last')}</span>`
+    + (live ? `<span class="mc-badge badge-live">${t('i.live')}</span>` : '')
+    + badgeTri
+    + `<span class="mc-badge ${badge.cls}">${esc(badge.label)}</span>`
+    + `<span class="mc-badge badge-ha">${home ? 'HOME' : 'AWAY'}</span>`;
 
   let bodyHtml = '';
+  const subList = m.sub_matches || m.subMatches || [];
 
-  if (isTriangular && m.sub_matches && m.sub_matches.length > 0) {
-    const rows = m.sub_matches.map(sub => {
-      const isHomeUs = sub.home === 'us' || sub.isHome === true;
-      const oppId = sub.opponent_id || (isHomeUs ? sub.away : sub.home);
-      const oppInfo = d.oppInfo({ opponent_id: oppId }, lang, D.opponents);
+  if (isTriangular) {
+    let rows = '';
+    if (subList.length > 0) {
+      rows = subList.map(sub => {
+        const isHomeUs = sub.home === 'us' || sub.isHome === true || sub.home_team === 'us';
+        const oppId = sub.opponent_id || sub.opponent || (isHomeUs ? sub.away : sub.home) || m.opponent_id;
+        const oppInfo = d.oppInfo({ opponent_id: oppId }, lang, D.opponents);
 
-      const hName = isHomeUs ? 'Yokohama Calcio' : oppInfo.name;
-      const aName = isHomeUs ? oppInfo.name : 'Yokohama Calcio';
-      const hLogo = isHomeUs ? './immagini/logo.png?v=2' : oppInfo.logo;
-      const aLogo = isHomeUs ? oppInfo.logo : './immagini/logo.png?v=2';
-      const hFb = isHomeUs ? '' : oppInfo.avatar;
-      const aFb = isHomeUs ? oppInfo.avatar : '';
+        const hName = isHomeUs ? 'Yokohama Calcio' : oppInfo.name;
+        const aName = isHomeUs ? oppInfo.name : 'Yokohama Calcio';
+        const hLogo = isHomeUs ? './immagini/logo.png?v=2' : oppInfo.logo;
+        const aLogo = isHomeUs ? oppInfo.logo : './immagini/logo.png?v=2';
+        const hFb = isHomeUs ? '' : oppInfo.avatar;
+        const aFb = isHomeUs ? oppInfo.avatar : '';
 
-      return `
-        <div class="triangular-match-row">
-          <div class="tri-team tri-home">
-            <div class="logo">${d.logoImg(hLogo, hName, hFb)}</div>
-            <span class="tri-team-name">${esc(hName)}</span>
+        return `
+          <div class="triangular-match-row">
+            <div class="tri-team tri-home">
+              <div class="logo">${d.logoImg(hLogo, hName, hFb)}</div>
+              <span class="tri-team-name">${esc(hName)}</span>
+            </div>
+            <div class="tri-score score-box">${esc(sub.score || '0 - 0')}</div>
+            <div class="tri-team tri-away">
+              <div class="logo">${d.logoImg(aLogo, aName, aFb)}</div>
+              <span class="tri-team-name">${esc(aName)}</span>
+            </div>
           </div>
-          <div class="tri-score score-box">${esc(sub.score || 'VS')}</div>
-          <div class="tri-team tri-away">
-            <div class="logo">${d.logoImg(aLogo, aName, aFb)}</div>
-            <span class="tri-team-name">${esc(aName)}</span>
+        `;
+      }).join('');
+    } else {
+      const opps = Array.isArray(m.opponents) ? m.opponents : [m.opponent_id];
+      rows = opps.map(oppId => {
+        const o2 = d.oppInfo({ opponent_id: oppId }, lang, D.opponents);
+        return `
+          <div class="triangular-match-row">
+            <div class="tri-team tri-home">
+              <div class="logo"><img src="./immagini/logo.png?v=2" alt="Yokohama Calcio"></div>
+              <span class="tri-team-name">Yokohama Calcio</span>
+            </div>
+            <div class="tri-score score-box">${esc(m.score || '-')}</div>
+            <div class="tri-team tri-away">
+              <div class="logo">${d.logoImg(o2.logo, o2.name, o2.avatar)}</div>
+              <span class="tri-team-name">${esc(o2.name)}</span>
+            </div>
           </div>
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    }
 
     bodyHtml = `<div class="triangular-teams-wrapper">${rows}</div>`;
   } else {
     const o = d.oppInfo(m, lang, D.opponents);
-    const home = m.isHome !== false;
     const sc = d.scoreParts(m);
     const us = { name: 'Yokohama Calcio', logo: './immagini/logo.png?v=2', fb: '' };
     const them = { name: o.name, logo: o.logo, fb: o.avatar };
@@ -444,50 +656,48 @@ function lastHtml(m) {
   const mvp = getMatchMVPText(m, lang, D);
 
   const bar = `
-    <div class="match-info-item">
-      <i class="fas fa-map-marker-alt" style="color:var(--dark-navy)"></i>
-      <a href="${esc(safeUrl(loc.url))}" target="_blank" rel="noopener noreferrer">${esc(loc.name)} <i class="fas fa-external-link-alt" style="font-size:.65rem;opacity:.7"></i></a>
-    </div>
-    ${scorers ? `<div class="match-info-item"><i class="fas fa-futbol" style="color:var(--dark-navy)"></i><span>${esc(scorers)}</span></div>` : ''}
-    ${assists ? `<div class="match-info-item"><i class="fas fa-shoe-prints" style="color:var(--dark-navy)"></i><span>${esc(assists)}</span></div>` : ''}
+    ${venueLine(loc, false)}
+    ${scorers ? `<div class="match-info-item"><i class="fas fa-futbol" style="color:var(--dark-navy, #003c82)"></i><span>${esc(scorers)}</span></div>` : ''}
+    ${assists ? `<div class="match-info-item"><i class="fas fa-shoe-prints" style="color:var(--dark-navy, #003c82)"></i><span>${esc(assists)}</span></div>` : ''}
     ${mvp ? `<div class="match-info-item"><i class="fas fa-star" style="color:#f59e0b"></i><strong>${esc(mvp)}</strong></div>` : ''}
   `;
 
   return `
-    <div class="match-past-box" id="${esc(m.id || '')}">
+    <article class="match-past-box mc" id="${esc(m.id || '')}">
       <div>
-        <div class="match-past-header">
-          <div class="match-badge-group">
-            <span class="match-badge badge-official">${t('i.last')}</span>
-            ${badgeTri}
-            <span class="match-badge ${badge.cls}">${esc(badge.label)}</span>
-          </div>
-          <span class="match-box-date">${esc(d.fmtDate(m.date, lang))}</span>
+        <div class="mc-head">
+          <div class="match-badge-group">${heads}</div>
+          <span class="mc-date">${esc(d.fmtDate(m.date, lang))}</span>
         </div>
         ${bodyHtml}
         <div class="match-info-hero-bar">${bar}</div>
       </div>
-      <div class="match-card-footer">
-        <a href="matches.html#${esc(m.id || '')}" class="btn-match-detail">${t('i.detail')} <i class="fas fa-chevron-right"></i></a>
+      <div class="mc-center-foot">
+        <div class="mc-meta">${res ? `<span class="result-dot ${res}">${resLabel}</span>` : ''}</div>
+        <div class="mc-actions">
+          <a href="matches.html#${esc(m.id || '')}" class="mc-btn">${t('i.detail')} <i class="fas fa-chevron-right"></i></a>
+        </div>
       </div>
-    </div>
+    </article>
   `;
 }
 
 function nextHtml(m) {
-  const lang = YC.lang(), d = YC.data, loc = d.locInfo(m.location_id, m.venue, lang, D.locations);
+  const lang = YC.lang(), d = YC.data;
+  const loc = d.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl);
   const home = m.isHome !== false, badge = d.catBadge(m.category, lang);
-  const bar = (m.time ? `<div class="match-info-item"><i class="fas fa-clock" style="color:var(--primary-sky)"></i><span>${esc(m.time)} K.O.</span></div>` : '') + (loc.surface ? `<div class="match-info-item"><i class="fas fa-layer-group" style="color:var(--primary-sky)"></i><span>${esc(loc.surface)}</span></div>` : '') + venueLine(loc, true);
+  const bar = (m.time ? `<div class="match-info-item"><i class="far fa-clock" style="color:#12A0D7"></i><span>${esc(m.time)} K.O.</span></div>` : '')
+    + (loc.surface ? `<div class="match-info-item"><i class="fas fa-layer-group" style="color:#12A0D7"></i><span>${esc(loc.surface)}</span></div>` : '')
+    + venueLine(loc, true);
   const cd = (id, k) => `<div class="cd-box"><span class="cd-num" id="${id}">00</span><span class="cd-label">${t(k)}</span></div>`;
 
-  const isTriangular = m.type === 'triangular' || m.category === 'triangular' || m.isTriangular || (m.sub_matches && m.sub_matches.length > 0) || (Array.isArray(m.opponents) && m.opponents.length > 1);
-
+  const isTriangular = isTriangularMatch(m);
   let teamsWrapperHtml = '';
 
   if (isTriangular) {
-    const opps = Array.isArray(m.opponents) ? m.opponents : (m.sub_matches || []);
-    const opp1 = d.oppInfo(opps[0] ? { opponent_id: opps[0].opponent_id || opps[0] } : m, lang, D.opponents);
-    const opp2 = opps[1] ? d.oppInfo({ opponent_id: opps[1].opponent_id || opps[1] }, lang, D.opponents) : { name: 'TBD', logo: '' };
+    const opps = Array.isArray(m.opponents) ? m.opponents : (m.sub_matches || m.subMatches || []);
+    const opp1 = d.oppInfo(opps[0] ? { opponent_id: opps[0].opponent_id || opps[0].opponent || opps[0] } : m, lang, D.opponents);
+    const opp2 = opps[1] ? d.oppInfo({ opponent_id: opps[1].opponent_id || opps[1].opponent || opps[1] }, lang, D.opponents) : { name: 'TBD', logo: '' };
 
     teamsWrapperHtml = `<div class="triangular-hero-grid">
       <div class="match-team-col">
@@ -520,16 +730,20 @@ function nextHtml(m) {
     </div>`;
   }
 
-  const badgeTri = isTriangular ? `<span class="match-badge badge-tournament">3角戦</span>` : '';
+  const badgeTri = isTriangular ? `<span class="mc-badge badge-tournament">3角戦</span>` : '';
+  const heads = `<span class="mc-badge badge-next">${t('i.next')}</span>`
+    + badgeTri
+    + `<span class="mc-badge ${badge.cls}">${esc(badge.label)}</span>`
+    + `<span class="mc-badge badge-ha">${home ? 'HOME' : 'AWAY'}</span>`;
 
-  return `<div class="next-match-hero" id="nextMatchBox"><div>
-    <div class="next-match-header"><div class="match-badge-group"><span class="next-match-badge">${t('i.next')}</span>${badgeTri}<span class="match-badge ${badge.cls}">${esc(badge.label)}</span><span class="match-badge" style="background:rgba(255,255,255,.2);color:#fff">${home ? 'HOME' : 'AWAY'}</span></div><span class="match-box-date" style="color:rgba(255,255,255,.8)">${esc(d.fmtDate(m.date, lang))}</span></div>
+  return `<article class="next-match-hero mc next" id="nextMatchBox"><div>
+    <div class="mc-head"><div class="match-badge-group">${heads}</div><span class="mc-date">${esc(d.fmtDate(m.date, lang))}</span></div>
     ${teamsWrapperHtml}
     <div class="match-info-hero-bar">${bar}</div>
     <div class="match-countdown-wrapper"><div class="countdown-title"><i class="fas fa-stopwatch"></i> ${t('i.cd_title')}</div><div class="countdown-timer">${cd('cd-days', 'i.cd_d')}<div class="cd-colon">:</div>${cd('cd-hours', 'i.cd_h')}<div class="cd-colon">:</div>${cd('cd-mins', 'i.cd_m')}<div class="cd-colon">:</div>${cd('cd-secs', 'i.cd_s')}</div></div></div>
-    <div class="match-card-footer-hero"><div class="add-to-cal-wrapper"><button type="button" class="add-to-cal-btn" data-act="cal-toggle"><i class="far fa-calendar-plus"></i> ${t('i.cal_add')} <i class="fas fa-chevron-down" style="font-size:.7rem"></i></button>
+    <div class="mc-center-foot"><div class="add-to-cal-wrapper"><button type="button" class="add-to-cal-btn" data-act="cal-toggle"><i class="far fa-calendar-plus"></i> ${t('i.cal_add')} <i class="fas fa-chevron-down" style="font-size:.7rem"></i></button>
     <div class="cal-dropdown-menu" id="calMenu"><button type="button" data-act="cal-google"><i class="fab fa-google"></i> Google Calendar</button><button type="button" data-act="cal-ics"><i class="fas fa-file-export"></i> Apple / Outlook (.ics)</button></div></div>
-    <a href="matches.html#${esc(m.id || '')}" class="btn-match-detail-hero">${t('i.detail')} <i class="fas fa-chevron-right"></i></a></div></div>`;
+    <a href="matches.html#${esc(m.id || '')}" class="btn-match-detail-hero">${t('i.detail')} <i class="fas fa-chevron-right"></i></a></div></article>`;
 }
 
 function noNextHtml() {
@@ -568,10 +782,34 @@ function renderMatches() {
 
 function calData() {
   const m = nextMatch(); if (!m) return null;
-  const lang = YC.lang(), o = YC.data.oppInfo(m, lang, D.opponents), loc = YC.data.locInfo(m.location_id, m.venue, lang, D.locations);
-  const start = new Date(YC.data.ts(m.date, m.time || '11:00')), end = new Date(start.getTime() + 2 * 3600e3);
-  const f = d => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
-  return { id: m.id, title: 'Yokohama Calcio vs ' + o.name, start: f(start), end: f(end), loc: loc.name, details: 'Yokohama Calcio – ' + loc.name };
+  const lang = YC.lang();
+  const loc = YC.data.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl);
+  const range = YC.data.parseRange(m.time);
+  const startTime = range.start || '11:00';
+  const startDt = new Date(YC.data.ts(m.date, startTime));
+  const endDt = range.end ? new Date(YC.data.ts(m.date, range.end)) : new Date(startDt.getTime() + 2 * 3600e3);
+  const f = dt => dt.toISOString().replace(/[-:]|\.\d{3}/g, '');
+
+  const title = 'Yokohama Calcio ' + matchTitleText(m, lang);
+  const catLabel = YC.data.catBadge(m.category, lang).label;
+  const matchUrl = `https://yokohamacalcio.com/matches.html#${m.id || ''}`;
+  const details = [
+    catLabel,
+    loc.surface ? `${t('i.surface')}: ${loc.surface}` : '',
+    loc.url && /^https?:\/\//i.test(loc.url) ? `Map: ${loc.url}` : '',
+    matchUrl
+  ].filter(Boolean).join(' | ');
+
+  return {
+    id: m.id || (m.date + '-' + startTime),
+    title,
+    start: f(startDt),
+    end: f(endDt),
+    stamp: f(new Date()),
+    loc: loc.name && loc.name !== '-' ? loc.name : '',
+    details,
+    url: matchUrl
+  };
 }
 
 document.addEventListener('click', e => {
@@ -583,9 +821,27 @@ document.addEventListener('click', e => {
   if (act.dataset.act === 'cal-google') {
     window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(c.title) + '&dates=' + c.start + '/' + c.end + '&location=' + encodeURIComponent(c.loc) + '&details=' + encodeURIComponent(c.details), '_blank', 'noopener');
   } else {
-    const esc2 = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
-    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yokohama Calcio//Site//EN', 'BEGIN:VEVENT', 'UID:' + c.id + '@yokohamacalcio.com', 'DTSTAMP:' + c.start, 'DTSTART:' + c.start, 'DTEND:' + c.end, 'SUMMARY:' + esc2(c.title), 'LOCATION:' + esc2(c.loc), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = c.title.replace(/\W+/g, '_') + '.ics';
+    const esc2 = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Yokohama Calcio//Matches//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:Yokohama Calcio',
+      'BEGIN:VEVENT',
+      'UID:' + c.id + '@yokohamacalcio.com',
+      'DTSTAMP:' + c.stamp,
+      'DTSTART:' + c.start,
+      'DTEND:' + c.end,
+      'SUMMARY:' + esc2(c.title),
+      c.loc ? 'LOCATION:' + esc2(c.loc) : '',
+      'DESCRIPTION:' + esc2(c.details),
+      'URL:' + c.url,
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].filter(Boolean).join('\r\n') + '\r\n';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = (c.id || 'yokohamacalcio-match') + '.ics';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 });
