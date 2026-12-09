@@ -37,6 +37,312 @@
 </script>
 <!-- SCHEMA_EVENTS_START -->
 <!-- SCHEMA_EVENTS_END -->
+
+<style>
+/* Toolbar: selettore vista (Schede / Calendario) + download .ics partite future */
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.view-switch {
+  display: inline-flex;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.view-btn {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.view-btn:hover:not(.active) { color: var(--dark-navy, #003c82); }
+.view-btn.active {
+  background: var(--dark-navy, #003c82);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0,60,130,.22);
+}
+
+.ics-all-btn {
+  border: 1.5px solid var(--dark-navy, #003c82);
+  background: #fff;
+  color: var(--dark-navy, #003c82);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+  padding: 7px 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.ics-all-btn:hover:not(:disabled) {
+  background: var(--dark-navy, #003c82);
+  color: #fff;
+}
+.ics-all-btn:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  border-color: #cbd5e1;
+  color: #64748b;
+}
+.ics-count {
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: .72rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.ics-all-btn:hover:not(:disabled) .ics-count {
+  background: rgba(255,255,255,.22);
+  color: #fff;
+}
+
+/* Layout Vista Calendario */
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 14px;
+}
+.cal-box {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 4px 18px rgba(0,60,130,.05);
+  position: sticky;
+  top: 86px;
+}
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cal-month-label {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--dark-navy, #003c82);
+  text-transform: capitalize;
+}
+.cal-arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--dark-navy, #003c82);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, color .15s;
+}
+.cal-arrow:hover { background: var(--dark-navy, #003c82); color: #fff; }
+.cal-quick-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cal-quick-btn {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: .74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.cal-quick-btn:hover {
+  border-color: var(--dark-navy, #003c82);
+  color: var(--dark-navy, #003c82);
+  background: #eff6ff;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-wd {
+  text-align: center;
+  font-size: .7rem;
+  font-weight: 800;
+  color: #94a3b8;
+  padding: 4px 0;
+}
+.cal-day {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 700;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  transition: background .15s, border-color .15s, transform .12s;
+}
+.cal-day.has-up {
+  background: #e0f2fe;
+  border-color: #bae6fd;
+  color: var(--dark-navy, #003c82);
+  cursor: pointer;
+}
+.cal-day.has-up:hover { background: #bae6fd; }
+.cal-day.has-w {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+  cursor: pointer;
+}
+.cal-day.has-w:hover { background: #bbf7d0; }
+.cal-day.has-d {
+  background: #fef3c7;
+  border-color: #fde68a;
+  color: #92400e;
+  cursor: pointer;
+}
+.cal-day.has-d:hover { background: #fde68a; }
+.cal-day.has-l {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+  cursor: pointer;
+}
+.cal-day.has-l:hover { background: #fecaca; }
+.cal-day.has-past {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+  cursor: pointer;
+}
+.cal-day.has-past:hover { background: #e2e8f0; }
+
+.cal-day.active-day {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--dark-navy, #003c82);
+  transform: translateY(-1px);
+  z-index: 2;
+}
+.cal-day.today::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 12px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+  opacity: .75;
+}
+.cal-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #12A0D7;
+}
+.cal-day.has-w .cal-dot { background: #16a34a; }
+.cal-day.has-d .cal-dot { background: #f59e0b; }
+.cal-day.has-l .cal-dot { background: #ef4444; }
+.cal-day.has-past .cal-dot { background: #64748b; }
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  font-size: .72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cal-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* Colonna schede del mese */
+.cal-agenda {
+  min-width: 0;
+}
+.cal-agenda-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 2px 2px;
+}
+.cal-agenda-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--dark-navy, #003c82);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: capitalize;
+}
+.cal-agenda-count {
+  font-size: .78rem;
+  font-weight: 800;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.mc.cal-selected {
+  border-color: var(--dark-navy, #003c82);
+  box-shadow: 0 0 0 3px rgba(18,160,215,.22), 0 8px 24px rgba(0,60,130,.10);
+}
+
+@media (max-width: 860px) {
+  .cal-layout {
+    grid-template-columns: 1fr;
+  }
+  .cal-box {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .toolbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}
+</style>
 </head>
 <body>
 <script>YC.mountHeader('matches')</script>
@@ -48,44 +354,148 @@
 
 <main class="section" style="padding-top: 10px;"><div class="container"><div class="matches-wrap">
   <noscript><p class="empty-box">Please enable JavaScript to view the match schedule.</p></noscript>
+
   <div class="toolbar">
     <div class="pill-row" id="catPills" role="group"></div>
-    <label for="season" class="sr-only" style="position:absolute;left:-9999px">Season</label>
-    <select id="season" style="margin-left:auto"></select>
+    <div class="toolbar-actions">
+      <div class="view-switch" id="viewSwitch" role="tablist"></div>
+      <label for="season" class="sr-only" style="position:absolute;left:-9999px">Season</label>
+      <select id="season"></select>
+      <button type="button" class="ics-all-btn" id="downloadAllIcsBtn"></button>
+    </div>
   </div>
 
-  <h2 class="block-title"><i class="fas fa-calendar-check"></i> <span data-i18n="m.upcoming"></span></h2>
-  <div class="match-list" id="upcomingList"><!-- UPCOMING_START -->
+  <!-- VISTA SCHEDE -->
+  <div id="cardsView">
+    <h2 class="block-title"><i class="fas fa-calendar-check"></i> <span data-i18n="m.upcoming"></span></h2>
+    <div class="match-list" id="upcomingList"><!-- UPCOMING_START -->
 <!-- UPCOMING_END --></div>
 
-  <h2 class="block-title"><i class="fas fa-history"></i> <span data-i18n="m.past"></span></h2>
-  <div class="match-list" id="pastList"><!-- PAST_START -->
+    <h2 class="block-title"><i class="fas fa-history"></i> <span data-i18n="m.past"></span></h2>
+    <div class="match-list" id="pastList"><!-- PAST_START -->
 <!-- PAST_END --></div>
-  <div class="more-wrap"><span class="counter" id="counter"></span><button type="button" class="btn-more" id="moreBtn" hidden></button></div>
+    <div class="more-wrap"><span class="counter" id="counter"></span><button type="button" class="btn-more" id="moreBtn" hidden></button></div>
+  </div>
+
+  <!-- VISTA CALENDARIO -->
+  <div id="calendarView" hidden></div>
 </div></div></main>
 
 <div class="toast-copy" id="copyToast"><i class="fas fa-check-circle"></i> <span data-i18n="m.copied"></span></div>
 <script>YC.mountFooter()</script>
 <script>
 YC.register({
-  ja: { 'm.title': '試合日程・結果', 'm.intro': 'Yokohama Calcioの試合スケジュールと過去の対戦結果です。', 'm.upcoming': '試合日程', 'm.past': '試合結果', 'm.all': 'すべて', 'm.league': 'リーグ戦', 'm.cup': 'カップ戦', 'm.friendly': '練習試合', 'm.all_seasons': '全期間', 'm.next': '次戦', 'm.live': 'LIVE', 'm.details': '詳細', 'm.hide': '閉じる', 'm.more': 'さらに{n}試合を表示', 'm.less': '最初の{n}試合に戻す', 'm.counter': '表示中: {a} / {b} 試合', 'm.no_upcoming': '現在予定されている試合はありません。', 'm.no_past': '該当する試合結果がありません。', 'm.venue': '会場', 'm.surface': 'ピッチ', 'm.kickoff': 'キックオフ', 'm.scorers': '得点者', 'm.assists': 'アシスト', 'm.mvp': 'MVP', 'm.yellow': '警告', 'm.red': '退場', 'm.gk': 'GK（失点）', 'm.formation': '布陣', 'm.starters': '先発', 'm.subs': '途中出場', 'm.share': '共有', 'm.copied': 'リンクをコピーしました！', 'm.ics': 'カレンダー', 'm.pending': '結果待ち', 'm.win': '勝', 'm.draw': '分', 'm.loss': '負' },
-  it: { 'm.title': 'Calendario & Risultati', 'm.intro': 'Il calendario delle partite e i risultati di Yokohama Calcio.', 'm.upcoming': 'Prossime partite', 'm.past': 'Risultati', 'm.all': 'Tutte', 'm.league': 'Campionato', 'm.cup': 'Coppa', 'm.friendly': 'Amichevoli', 'm.all_seasons': 'Tutte le stagioni', 'm.next': 'Prossima', 'm.live': 'IN DIRETTA', 'm.details': 'Dettagli', 'm.hide': 'Chiudi', 'm.more': 'Mostra altre {n} partite', 'm.less': 'Torna alle prime {n}', 'm.counter': 'Mostrate: {a} di {b} partite', 'm.no_upcoming': 'Nessuna partita in programma al momento.', 'm.no_past': 'Nessun risultato corrispondente.', 'm.venue': 'Campo', 'm.surface': 'Superficie', 'm.kickoff': 'Calcio d\'inizio', 'm.scorers': 'Marcatori', 'm.assists': 'Assist', 'm.mvp': 'MVP', 'm.yellow': 'Ammoniti', 'm.red': 'Espulsi', 'm.gk': 'Portieri (gol subiti)', 'm.formation': 'Modulo', 'm.starters': 'Titolari', 'm.subs': 'Subentrati', 'm.share': 'Condividi', 'm.copied': 'Link copiato!', 'm.ics': 'Calendario', 'm.pending': 'Risultato in arrivo', 'm.win': 'V', 'm.draw': 'N', 'm.loss': 'P' },
-  en: { 'm.title': 'Fixtures & Results', 'm.intro': 'Match schedule and results for Yokohama Calcio.', 'm.upcoming': 'Upcoming matches', 'm.past': 'Results', 'm.all': 'All', 'm.league': 'League', 'm.cup': 'Cup', 'm.friendly': 'Friendlies', 'm.all_seasons': 'All seasons', 'm.next': 'Next', 'm.live': 'LIVE', 'm.details': 'Details', 'm.hide': 'Close', 'm.more': 'Show {n} more matches', 'm.less': 'Back to first {n}', 'm.counter': 'Showing {a} of {b} matches', 'm.no_upcoming': 'No upcoming matches scheduled.', 'm.no_past': 'No matching results.', 'm.venue': 'Venue', 'm.surface': 'Pitch', 'm.kickoff': 'Kick-off', 'm.scorers': 'Scorers', 'm.assists': 'Assists', 'm.mvp': 'MVP', 'm.yellow': 'Yellow cards', 'm.red': 'Red cards', 'm.gk': 'Goalkeepers (conceded)', 'm.formation': 'Formation', 'm.starters': 'Starters', 'm.subs': 'Substitutes used', 'm.share': 'Share', 'm.copied': 'Link copied!', 'm.ics': 'Calendar', 'm.pending': 'Result pending', 'm.win': 'W', 'm.draw': 'D', 'm.loss': 'L' }
+  ja: {
+    'm.title': '試合日程・結果', 'm.intro': 'Yokohama Calcioの試合スケジュールと過去の対戦結果です。',
+    'm.upcoming': '試合日程', 'm.past': '試合結果', 'm.all': 'すべて', 'm.league': 'リーグ戦', 'm.cup': 'カップ戦', 'm.friendly': '練習試合',
+    'm.all_seasons': '全期間', 'm.next': '次戦', 'm.live': 'LIVE', 'm.details': '詳細', 'm.hide': '閉じる',
+    'm.more': 'さらに{n}試合を表示', 'm.less': '最初の{n}試合に戻す', 'm.counter': '表示中: {a} / {b} 試合',
+    'm.no_upcoming': '現在予定されている試合はありません。', 'm.no_past': '該当する試合結果がありません。',
+    'm.venue': '会場', 'm.surface': 'ピッチ', 'm.kickoff': 'キックオフ',
+    'm.scorers': '得点者', 'm.assists': 'アシスト', 'm.mvp': 'MVP', 'm.yellow': '警告', 'm.red': '退場',
+    'm.gk': 'GK（失点）', 'm.formation': '布陣', 'm.starters': '先発', 'm.subs': '途中出場',
+    'm.share': '共有', 'm.copied': 'リンクをコピーしました！', 'm.ics': 'カレンダー', 'm.pending': '結果待ち',
+    'm.win': '勝', 'm.draw': '分', 'm.loss': '負',
+    'm.view_cards': 'カード', 'm.view_calendar': 'カレンダー',
+    'm.ics_all': '今後の日程を一括保存 (.ics)',
+    'm.prev_month': '前の月', 'm.next_month': '次の月', 'm.today': '今月', 'm.jump_next': '次戦の月へ',
+    'm.no_month_matches': 'この月の試合予定・結果はありません。',
+    'm.legend_up': '試合予定', 'm.legend_w': '勝', 'm.legend_d': '分', 'm.legend_l': '負'
+  },
+  it: {
+    'm.title': 'Calendario & Risultati', 'm.intro': 'Il calendario delle partite e i risultati di Yokohama Calcio.',
+    'm.upcoming': 'Prossime partite', 'm.past': 'Risultati', 'm.all': 'Tutte', 'm.league': 'Campionato', 'm.cup': 'Coppa', 'm.friendly': 'Amichevoli',
+    'm.all_seasons': 'Tutte le stagioni', 'm.next': 'Prossima', 'm.live': 'IN DIRETTA', 'm.details': 'Dettagli', 'm.hide': 'Chiudi',
+    'm.more': 'Mostra altre {n} partite', 'm.less': 'Torna alle prime {n}', 'm.counter': 'Mostrate: {a} di {b} partite',
+    'm.no_upcoming': 'Nessuna partita in programma al momento.', 'm.no_past': 'Nessun risultato corrispondente.',
+    'm.venue': 'Campo', 'm.surface': 'Superficie', 'm.kickoff': 'Calcio d\'inizio',
+    'm.scorers': 'Marcatori', 'm.assists': 'Assist', 'm.mvp': 'MVP', 'm.yellow': 'Ammoniti', 'm.red': 'Espulsi',
+    'm.gk': 'Portieri (gol subiti)', 'm.formation': 'Modulo', 'm.starters': 'Titolari', 'm.subs': 'Subentrati',
+    'm.share': 'Condividi', 'm.copied': 'Link copiato!', 'm.ics': 'Calendario', 'm.pending': 'Risultato in arrivo',
+    'm.win': 'V', 'm.draw': 'N', 'm.loss': 'P',
+    'm.view_cards': 'Schede', 'm.view_calendar': 'Calendario',
+    'm.ics_all': 'Scarica calendario (.ics)',
+    'm.prev_month': 'Mese precedente', 'm.next_month': 'Mese successivo', 'm.today': 'Oggi', 'm.jump_next': 'Prossima partita',
+    'm.no_month_matches': 'Nessuna partita in questo mese.',
+    'm.legend_up': 'In programma', 'm.legend_w': 'Vittoria', 'm.legend_d': 'Pareggio', 'm.legend_l': 'Sconfitta'
+  },
+  en: {
+    'm.title': 'Fixtures & Results', 'm.intro': 'Match schedule and results for Yokohama Calcio.',
+    'm.upcoming': 'Upcoming matches', 'm.past': 'Results', 'm.all': 'All', 'm.league': 'League', 'm.cup': 'Cup', 'm.friendly': 'Friendlies',
+    'm.all_seasons': 'All seasons', 'm.next': 'Next', 'm.live': 'LIVE', 'm.details': 'Details', 'm.hide': 'Close',
+    'm.more': 'Show {n} more matches', 'm.less': 'Back to first {n}', 'm.counter': 'Showing {a} of {b} matches',
+    'm.no_upcoming': 'No upcoming matches scheduled.', 'm.no_past': 'No matching results.',
+    'm.venue': 'Venue', 'm.surface': 'Pitch', 'm.kickoff': 'Kick-off',
+    'm.scorers': 'Scorers', 'm.assists': 'Assists', 'm.mvp': 'MVP', 'm.yellow': 'Yellow cards', 'm.red': 'Red cards',
+    'm.gk': 'Goalkeepers (conceded)', 'm.formation': 'Formation', 'm.starters': 'Starters', 'm.subs': 'Substitutes used',
+    'm.share': 'Share', 'm.copied': 'Link copied!', 'm.ics': 'Calendar', 'm.pending': 'Result pending',
+    'm.win': 'W', 'm.draw': 'D', 'm.loss': 'L',
+    'm.view_cards': 'Cards', 'm.view_calendar': 'Calendar',
+    'm.ics_all': 'Download schedule (.ics)',
+    'm.prev_month': 'Previous month', 'm.next_month': 'Next month', 'm.today': 'Today', 'm.jump_next': 'Next match month',
+    'm.no_month_matches': 'No matches scheduled this month.',
+    'm.legend_up': 'Upcoming', 'm.legend_w': 'Win', 'm.legend_d': 'Draw', 'm.legend_l': 'Loss'
+  }
 });
 YC.boot({ title: { ja: '試合日程・結果一覧 | Yokohama Calcio', it: 'Calendario & Risultati | Yokohama Calcio', en: 'Fixtures & Match Results | Yokohama Calcio' } });
 
 const esc = YC.escapeHtml, t = k => YC.t(k), PAGE = 3;
+const LOCALE = { ja: 'ja-JP', it: 'it-IT', en: 'en-US' };
 const safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : '#');
-let D = null, ready = false, ui = { cat: 'all', season: 'all', shown: PAGE }, open = new Set(), pendingHash = decodeURIComponent(location.hash.slice(1));
+
+let D = null, ready = false;
+let ui = { cat: 'all', season: 'all', shown: PAGE, view: 'cards', calMonth: '', focusDate: '' };
+let open = new Set(), pendingHash = decodeURIComponent(location.hash.slice(1));
 
 const filterCat = c => { const n = YC.data.normCat(c); return n === 'tournament' ? 'cup' : n; };
 const keyOf = m => (m.date || '') + (m.time || '');
-function pass(m) { return (ui.cat === 'all' || filterCat(m.category) === ui.cat) && (ui.season === 'all' || String(m.date).slice(0, 4) === ui.season); }
+const pad = n => String(n).padStart(2, '0');
+const shiftYm = (ym, delta) => {
+  const [y, m] = ym.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1);
+};
+
+function pass(m) {
+  return (ui.cat === 'all' || filterCat(m.category) === ui.cat)
+    && (ui.season === 'all' || String(m.date).slice(0, 4) === ui.season);
+}
+
+function passCategoryOnly(m) {
+  return ui.cat === 'all' || filterCat(m.category) === ui.cat;
+}
+
+function isTriangularMatch(m) {
+  return m.type === 'triangular' || m.category === 'triangular' || m.isTriangular
+    || (m.sub_matches && m.sub_matches.length > 0)
+    || (m.subMatches && m.subMatches.length > 0)
+    || (Array.isArray(m.opponents) && m.opponents.length > 1);
+}
+
+function matchTitleText(m, lang) {
+  const d = YC.data;
+  if (isTriangularMatch(m)) {
+    const rawOpps = Array.isArray(m.opponents) ? m.opponents : (m.sub_matches || m.subMatches || []);
+    const names = rawOpps.map(item => {
+      const oppId = typeof item === 'object' ? (item.opponent_id || item.opponent || item.id) : item;
+      return d.oppInfo({ opponent_id: oppId }, lang, D.opponents).name;
+    }).filter(Boolean);
+    const unique = [...new Set(names)];
+    if (unique.length) return 'vs ' + unique.join(' / ');
+  }
+  const o = d.oppInfo(m, lang, D.opponents);
+  return 'vs ' + o.name;
+}
 
 /* ---- dettagli ---- */
-function line(icon, label, html, customStyle = '') { return html ? `<div class="line"><i class="fas ${icon}" ${customStyle ? `style="${customStyle}"` : ''}></i><span><b>${label}:</b> ${html}</span></div>` : ''; }
+function line(icon, label, html, customStyle = '') {
+  return html ? `<div class="line"><i class="fas ${icon}" ${customStyle ? `style="${customStyle}"` : ''}></i><span><b>${label}:</b> ${html}</span></div>` : '';
+}
+
 function detailsHtml(m, past) {
-  const lang = YC.lang(), d = YC.data, loc = d.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl), P = D.players;
+  const lang = YC.lang(), d = YC.data;
+  const loc = d.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl);
+  const P = D.players;
   const tx = txt => esc(d.translatePlayerText(txt, lang, P));
 
   let scorersStr = m.scorers;
@@ -104,39 +514,50 @@ function detailsHtml(m, past) {
   }
 
   let h = line('fa-map-marker-alt', t('m.venue'), `<a href="${esc(safeUrl(loc.url))}" target="_blank" rel="noopener noreferrer">${esc(loc.name)} <i class="fas fa-external-link-alt" style="font-size:.65rem;width:auto"></i></a>`);
-  h += line('fa-layer-group', t('m.surface'), esc(loc.surface)) + line('fa-clock', t('m.kickoff'), esc(m.time || ''));
+  h += line('fa-layer-group', t('m.surface'), esc(loc.surface))
+    + line('fa-clock', t('m.kickoff'), esc(m.time || ''));
+
   if (past) {
-    h += line('fa-futbol', t('m.scorers'), tx(scorersStr)) 
-       + line('fa-shoe-prints', t('m.assists'), tx(assistsStr)) 
+    h += line('fa-futbol', t('m.scorers'), tx(scorersStr))
+       + line('fa-shoe-prints', t('m.assists'), tx(assistsStr))
        + line('fa-star', t('m.mvp'), tx(mvpStr), 'color:#f59e0b')
-       + line('fa-square', t('m.yellow'), tx(yellowStr), 'color:#eab308') 
-       + line('fa-square', t('m.red'), tx(redStr), 'color:#ef4444') 
+       + line('fa-square', t('m.yellow'), tx(yellowStr), 'color:#eab308')
+       + line('fa-square', t('m.red'), tx(redStr), 'color:#ef4444')
        + line('fa-mitten', t('m.gk'), tx(gkStr))
        + line('fa-chess-board', t('m.formation'), m.formation ? esc(m.formation) : '');
 
     const sp = m.starters_positions || {};
     if (Object.keys(sp).length) {
-      const chips = Object.entries(sp).map(([slot, n]) => { const p = d.findPlayer(P, n); return `<span><b>${esc(slot)}</b>${esc(p ? d.playerName(p, lang) : n)}</span>`; }).join('');
+      const chips = Object.entries(sp).map(([slot, n]) => {
+        const p = d.findPlayer(P, n);
+        return `<span><b>${esc(slot)}</b>${esc(p ? d.playerName(p, lang) : n)}</span>`;
+      }).join('');
       h += `<div class="line"><i class="fas fa-users"></i><span><b>${t('m.starters')}</b><div class="lineup-chips">${chips}</div></span></div>`;
     }
-    const subs = (m.substitutes_in || []).map(n => { const p = d.findPlayer(P, n); return esc(p ? d.playerName(p, lang) : n); });
+    const subs = (m.substitutes_in || []).map(n => {
+      const p = d.findPlayer(P, n);
+      return esc(p ? d.playerName(p, lang) : n);
+    });
     if (subs.length) h += line('fa-right-left', t('m.subs'), subs.join(', '));
   }
   return h;
 }
 
 /* ---- card ---- */
-function card(m, kind) {
+function card(m, kind, extraClass = '') {
   const lang = YC.lang(), d = YC.data, o = d.oppInfo(m, lang, D.opponents), home = m.isHome !== false, badge = d.catBadge(m.category, lang);
   const upcoming = kind !== 'past';
   const sc = d.scoreParts(m), res = upcoming ? null : d.result(m);
   const id = esc(m.id || ''), isOpen = open.has(m.id);
   const live = m.status === 'live';
 
-  const isTriangular = m.type === 'triangular' || m.category === 'triangular' || m.isTriangular || (m.sub_matches && m.sub_matches.length > 0) || (m.subMatches && m.subMatches.length > 0) || (Array.isArray(m.opponents) && m.opponents.length > 1);
-
+  const isTriangular = isTriangularMatch(m);
   const badgeTri = isTriangular ? `<span class="mc-badge badge-tournament">3角戦</span>` : '';
-  const heads = (kind === 'next' ? `<span class="mc-badge badge-next">${t('m.next')}</span>` : '') + (live ? `<span class="mc-badge badge-live">${t('m.live')}</span>` : '') + badgeTri + `<span class="mc-badge ${badge.cls}">${esc(badge.label)}</span>` + `<span class="mc-badge badge-ha">${home ? 'HOME' : 'AWAY'}</span>`;
+  const heads = (kind === 'next' ? `<span class="mc-badge badge-next">${t('m.next')}</span>` : '')
+    + (live ? `<span class="mc-badge badge-live">${t('m.live')}</span>` : '')
+    + badgeTri
+    + `<span class="mc-badge ${badge.cls}">${esc(badge.label)}</span>`
+    + `<span class="mc-badge badge-ha">${home ? 'HOME' : 'AWAY'}</span>`;
 
   let teamsWrapperHtml = '';
 
@@ -145,7 +566,7 @@ function card(m, kind) {
       const opps = Array.isArray(m.opponents) ? m.opponents : (m.sub_matches || m.subMatches || []);
       const opp1 = d.oppInfo(typeof opps[0] === 'object' ? (opps[0].opponent_id || opps[0]) : { opponent_id: opps[0] }, lang, D.opponents);
       const opp2 = opps[1] ? d.oppInfo(typeof opps[1] === 'object' ? (opps[1].opponent_id || opps[1]) : { opponent_id: opps[1] }, lang, D.opponents) : { name: 'TBD', logo: '' };
-      
+
       teamsWrapperHtml = `<div class="triangular-hero-grid">
         <div class="match-team-col">
           <div class="match-team-logo"><img src="./immagini/logo.png?v=2" alt="Yokohama Calcio"></div>
@@ -191,7 +612,7 @@ function card(m, kind) {
       } else {
         const opps = Array.isArray(m.opponents) ? m.opponents : [m.opponent_id];
         rowsHtml = opps.map(oppId => {
-          const o = d.oppInfo({ opponent_id: oppId }, lang, D.opponents);
+          const o2 = d.oppInfo({ opponent_id: oppId }, lang, D.opponents);
           return `<div class="triangular-match-row">
             <div class="tri-team tri-home">
               <div class="logo"><img src="./immagini/logo.png?v=2" alt="Yokohama Calcio"></div>
@@ -199,8 +620,8 @@ function card(m, kind) {
             </div>
             <div class="tri-score score-box">${esc(m.score || '-')}</div>
             <div class="tri-team tri-away">
-              <div class="logo">${d.logoImg(o.logo, o.name, o.avatar)}</div>
-              <span class="tri-team-name">${esc(o.name)}</span>
+              <div class="logo">${d.logoImg(o2.logo, o2.name, o2.avatar)}</div>
+              <span class="tri-team-name">${esc(o2.name)}</span>
             </div>
           </div>`;
         }).join('');
@@ -228,50 +649,310 @@ function card(m, kind) {
   const meta = (upcoming && m.time ? `<span><i class="far fa-clock"></i> ${esc(m.time)} K.O.</span>` : '') + (res ? `<span class="result-dot ${res}">${resLabel}</span>` : '');
   const ics = upcoming ? `<button type="button" class="mc-btn" data-ics="${id}"><i class="far fa-calendar-plus"></i> ${t('m.ics')}</button>` : '';
 
-  return `<article class="mc ${kind === 'next' ? 'next' : ''}" id="${id}" data-key="${esc(keyOf(m))}">
+  return `<article class="mc ${kind === 'next' ? 'next' : ''} ${extraClass}" id="${id}" data-key="${esc(keyOf(m))}">
     <div class="mc-head"><div class="match-badge-group" style="display:flex;gap:6px;flex-wrap:wrap">${heads}</div><span class="mc-date">${esc(d.fmtDate(m.date, lang))}</span></div>
     ${teamsWrapperHtml}
     <div class="mc-foot"><div class="mc-meta">${meta}</div><div class="mc-actions">${ics}<button type="button" class="mc-btn" data-share="${id}" aria-label="${t('m.share')}"><i class="fas fa-share-nodes"></i></button><button type="button" class="mc-btn" data-toggle="${id}" aria-expanded="${isOpen}"><i class="fas fa-chevron-${isOpen ? 'up' : 'down'}"></i> ${isOpen ? t('m.hide') : t('m.details')}</button></div></div>
     <div class="mc-details" ${isOpen ? '' : 'hidden'}>${detailsHtml(m, !upcoming)}</div></article>`;
 }
 
+/* ---- Vista Calendario (griglia mensile + schede ufficiali .mc) ---- */
+function renderCalendarView(filteredMatches, nextMatchId) {
+  const box = document.getElementById('calendarView');
+  const lang = YC.lang();
+  const today = YC.todayJST();
+  const curYm = today.slice(0, 7);
+
+  if (!ui.calMonth) {
+    const nextMatch = filteredMatches.find(m => m.status === 'upcoming');
+    ui.calMonth = nextMatch ? nextMatch.date.slice(0, 7) : (filteredMatches[0] ? filteredMatches[0].date.slice(0, 7) : curYm);
+  }
+
+  const [y, m] = ui.calMonth.split('-').map(Number);
+  const weekStart = lang === 'it' ? 1 : 0;
+  const fmt = (o, d) => new Intl.DateTimeFormat(LOCALE[lang] || 'ja-JP', Object.assign({ timeZone: 'UTC' }, o)).format(d);
+
+  const byDate = {};
+  filteredMatches.forEach(item => {
+    if (!item.date) return;
+    (byDate[item.date] = byDate[item.date] || []).push(item);
+  });
+
+  const head = Array.from({ length: 7 }, (_, i) => {
+    const lbl = fmt({ weekday: 'short' }, new Date(Date.UTC(2023, 0, 1 + (i + weekStart) % 7)));
+    return `<div class="cal-wd">${esc(lbl)}</div>`;
+  }).join('');
+
+  const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() - weekStart + 7) % 7;
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+  let cells = '<div></div>'.repeat(offset);
+  for (let d = 1; d <= days; d++) {
+    const key = `${y}-${pad(m)}-${pad(d)}`;
+    const list = byDate[key] || [];
+    const has = list.length > 0;
+    let stateCls = '';
+    if (has) {
+      const hasUp = list.some(x => x.status === 'upcoming');
+      if (hasUp) stateCls = 'has-up';
+      else {
+        const res = YC.data.result(list[0]);
+        stateCls = res === 'W' ? 'has-w' : res === 'D' ? 'has-d' : res === 'L' ? 'has-l' : 'has-past';
+      }
+    }
+    const activeCls = ui.focusDate === key ? 'active-day' : '';
+    const todayCls = key === today ? 'today' : '';
+    cells += `<button type="button" class="cal-day ${stateCls} ${activeCls} ${todayCls}" ${has ? `data-cal-day="${key}"` : 'disabled'} aria-label="${key}">${d}${has ? '<i class="cal-dot" aria-hidden="true"></i>' : ''}</button>`;
+  }
+
+  const monthMatches = filteredMatches
+    .filter(item => String(item.date).startsWith(ui.calMonth))
+    .sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
+
+  const monthTitle = fmt({ year: 'numeric', month: 'long' }, new Date(Date.UTC(y, m - 1, 1)));
+  const nextUpcoming = filteredMatches.find(item => item.status === 'upcoming');
+  const nextYm = nextUpcoming ? nextUpcoming.date.slice(0, 7) : '';
+
+  const agendaHtml = monthMatches.length
+    ? `<div class="match-list">${monthMatches.map(item => {
+        const kind = item.status === 'upcoming' ? (item.id === nextMatchId ? 'next' : 'up') : 'past';
+        const extra = ui.focusDate && ui.focusDate === item.date ? 'cal-selected' : '';
+        return card(item, kind, extra);
+      }).join('')}</div>`
+    : `<p class="empty-box">${esc(t('m.no_month_matches'))}</p>`;
+
+  box.innerHTML = `<div class="cal-layout">
+    <aside class="cal-box">
+      <div class="cal-nav">
+        <button type="button" class="cal-arrow" data-cal-nav="-1" aria-label="${esc(t('m.prev_month'))}"><i class="fas fa-chevron-left"></i></button>
+        <span class="cal-month-label">${esc(monthTitle)}</span>
+        <button type="button" class="cal-arrow" data-cal-nav="1" aria-label="${esc(t('m.next_month'))}"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <div class="cal-quick-row">
+        ${ui.calMonth !== curYm ? `<button type="button" class="cal-quick-btn" data-cal-jump="${curYm}">${esc(t('m.today'))}</button>` : ''}
+        ${nextYm && ui.calMonth !== nextYm ? `<button type="button" class="cal-quick-btn" data-cal-jump="${nextYm}">${esc(t('m.jump_next'))}</button>` : ''}
+      </div>
+      <div class="cal-grid">${head}${cells}</div>
+      <div class="cal-legend">
+        <span><i style="background:#12A0D7"></i> ${esc(t('m.legend_up'))}</span>
+        <span><i style="background:#16a34a"></i> ${esc(t('m.legend_w'))}</span>
+        <span><i style="background:#f59e0b"></i> ${esc(t('m.legend_d'))}</span>
+        <span><i style="background:#ef4444"></i> ${esc(t('m.legend_l'))}</span>
+      </div>
+    </aside>
+    <div class="cal-agenda">
+      <div class="cal-agenda-head">
+        <h2 class="cal-agenda-title"><i class="far fa-calendar-alt" style="color:#12A0D7"></i> ${esc(monthTitle)}</h2>
+        <span class="cal-agenda-count">${monthMatches.length}</span>
+      </div>
+      ${agendaHtml}
+    </div>
+  </div>`;
+}
+
 /* ---- render ---- */
 function render() {
   if (!D) return;
   const ms = D.matches || [];
+  const allUpcoming = ms.filter(m => m.status === 'upcoming' && passCategoryOnly(m)).sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
   const upcoming = ms.filter(m => m.status === 'upcoming' && pass(m)).sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
   const past = ms.filter(m => (m.status === 'past' || m.status === 'completed' || m.status === 'live') && pass(m)).sort((a, b) => keyOf(b).localeCompare(keyOf(a)));
+  const nextMatchId = allUpcoming[0] ? allUpcoming[0].id : '';
 
   const years = [...new Set(ms.map(m => String(m.date).slice(0, 4)))].sort().reverse();
   document.getElementById('season').innerHTML = `<option value="all" ${ui.season === 'all' ? 'selected' : ''}>${t('m.all_seasons')}</option>` + years.map(y => `<option value="${y}" ${ui.season === y ? 'selected' : ''}>${y}</option>`).join('');
   document.getElementById('catPills').innerHTML = ['all', 'league', 'cup', 'friendly'].map(c => `<button type="button" class="pill ${ui.cat === c ? 'active' : ''}" data-cat="${c}">${t('m.' + c)}</button>`).join('');
 
-  document.getElementById('upcomingList').innerHTML = upcoming.length ? upcoming.map((m, i) => card(m, i === 0 ? 'next' : 'up')).join('') : `<p class="empty-box">${t('m.no_upcoming')}</p>`;
-  const shown = past.slice(0, ui.shown);
-  document.getElementById('pastList').innerHTML = shown.length ? shown.map(m => card(m, 'past')).join('') : `<p class="empty-box">${t('m.no_past')}</p>`;
-  document.getElementById('counter').textContent = past.length ? t('m.counter').replace('{a}', shown.length).replace('{b}', past.length) : '';
-  const btn = document.getElementById('moreBtn');
-  btn.hidden = past.length <= PAGE;
-  const canMore = ui.shown < past.length;
-  btn.innerHTML = `<i class="fas fa-chevron-${canMore ? 'down' : 'up'}"></i> ${(canMore ? t('m.more') : t('m.less')).replace('{n}', PAGE)}`;
-  btn.dataset.total = past.length;
+  document.getElementById('viewSwitch').innerHTML = [
+    ['cards', 'fa-th-large', 'm.view_cards'],
+    ['calendar', 'fa-calendar-alt', 'm.view_calendar']
+  ].map(([v, ic, key]) => `<button type="button" role="tab" aria-selected="${ui.view === v}" class="view-btn ${ui.view === v ? 'active' : ''}" data-view="${v}"><i class="fas ${ic}"></i> ${esc(t(key))}</button>`).join('');
+
+  const icsAllBtn = document.getElementById('downloadAllIcsBtn');
+  icsAllBtn.disabled = allUpcoming.length === 0;
+  icsAllBtn.innerHTML = `<i class="far fa-calendar-plus"></i> <span>${esc(t('m.ics_all'))}</span><span class="ics-count">${allUpcoming.length}</span>`;
+
+  const cardsView = document.getElementById('cardsView');
+  const calendarView = document.getElementById('calendarView');
+
+  if (ui.view === 'calendar') {
+    cardsView.hidden = true;
+    document.getElementById('upcomingList').innerHTML = '';
+    document.getElementById('pastList').innerHTML = '';
+    calendarView.hidden = false;
+    const filteredAll = ms.filter(pass).sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
+    renderCalendarView(filteredAll, nextMatchId);
+  } else {
+    calendarView.hidden = true;
+    calendarView.innerHTML = '';
+    cardsView.hidden = false;
+    document.getElementById('upcomingList').innerHTML = upcoming.length ? upcoming.map((m, i) => card(m, i === 0 ? 'next' : 'up')).join('') : `<p class="empty-box">${t('m.no_upcoming')}</p>`;
+    const shown = past.slice(0, ui.shown);
+    document.getElementById('pastList').innerHTML = shown.length ? shown.map(m => card(m, 'past')).join('') : `<p class="empty-box">${t('m.no_past')}</p>`;
+    document.getElementById('counter').textContent = past.length ? t('m.counter').replace('{a}', shown.length).replace('{b}', past.length) : '';
+    const btn = document.getElementById('moreBtn');
+    btn.hidden = past.length <= PAGE;
+    const canMore = ui.shown < past.length;
+    btn.innerHTML = `<i class="fas fa-chevron-${canMore ? 'down' : 'up'}"></i> ${(canMore ? t('m.more') : t('m.less')).replace('{n}', PAGE)}`;
+    btn.dataset.total = past.length;
+  }
+}
+
+/* ---- ICS export (singola partita e calendario completo solo future) ---- */
+function buildVEvent(m) {
+  const lang = YC.lang();
+  const loc = YC.data.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl);
+  const range = YC.data.parseRange(m.time);
+  const startTime = range.start || '11:00';
+  const startDt = new Date(YC.data.ts(m.date, startTime));
+  const endDt = range.end ? new Date(YC.data.ts(m.date, range.end)) : new Date(startDt.getTime() + 2 * 3600e3);
+
+  const fmtUtc = dt => dt.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const escIcs = v => String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+  const title = 'Yokohama Calcio ' + matchTitleText(m, lang);
+  const catLabel = YC.data.catBadge(m.category, lang).label;
+  const matchUrl = `https://yokohamacalcio.com/matches.html#${m.id || ''}`;
+
+  const descParts = [
+    catLabel,
+    loc.surface ? `${t('m.surface')}: ${loc.surface}` : '',
+    loc.url && /^https?:\/\//i.test(loc.url) ? `Map: ${loc.url}` : '',
+    matchUrl
+  ].filter(Boolean);
+
+  return [
+    'BEGIN:VEVENT',
+    'UID:' + (m.id || (m.date + '-' + startTime)) + '@yokohamacalcio.com',
+    'DTSTAMP:' + fmtUtc(new Date()),
+    'DTSTART:' + fmtUtc(startDt),
+    'DTEND:' + fmtUtc(endDt),
+    'SUMMARY:' + escIcs(title),
+    loc.name && loc.name !== '-' ? 'LOCATION:' + escIcs(loc.name) : '',
+    'DESCRIPTION:' + escIcs(descParts.join(' | ')),
+    'URL:' + matchUrl,
+    'END:VEVENT'
+  ].filter(Boolean).join('\r\n');
+}
+
+function triggerIcsDownload(events, filename) {
+  if (!events.length) return;
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Yokohama Calcio//Matches//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:Yokohama Calcio',
+    ...events,
+    'END:VCALENDAR'
+  ].join('\r\n') + '\r\n';
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function icsFor(id) {
+  const m = (D.matches || []).find(x => x.id === id);
+  if (!m) return;
+  triggerIcsDownload([buildVEvent(m)], id + '.ics');
+}
+
+function icsAllUpcoming() {
+  const future = (D.matches || [])
+    .filter(m => m.status === 'upcoming' && passCategoryOnly(m))
+    .sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
+  if (!future.length) return;
+  triggerIcsDownload(future.map(buildVEvent), 'yokohamacalcio-matches.ics');
 }
 
 /* ---- interazioni ---- */
-function toast() { const el = document.getElementById('copyToast'); el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2500); }
-function icsFor(id) {
-  const m = D.matches.find(x => x.id === id); if (!m) return;
-  const lang = YC.lang(), o = YC.data.oppInfo(m, lang, D.opponents), loc = YC.data.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, D.locations, m.mapUrl);
-  const s = new Date(YC.data.ts(m.date, m.time || '11:00')), e = new Date(s.getTime() + 2 * 3600e3), f = x => x.toISOString().replace(/[-:]|\.\d{3}/g, '');
-  const x = v => String(v).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yokohama Calcio//Site//EN', 'BEGIN:VEVENT', 'UID:' + id + '@yokohamacalcio.com', 'DTSTAMP:' + f(s), 'DTSTART:' + f(s), 'DTEND:' + f(e), 'SUMMARY:' + x('Yokohama Calcio vs ' + o.name), 'LOCATION:' + x(loc.name), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = id + '.ics';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+function toast() {
+  const el = document.getElementById('copyToast');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
 }
+
 document.addEventListener('click', async e => {
-  const c = e.target.closest('[data-cat]'); if (c) { ui.cat = c.dataset.cat; ui.shown = PAGE; render(); return; }
-  const tg = e.target.closest('[data-toggle]'); if (tg) { const id = tg.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); render(); return; }
-  const ic = e.target.closest('[data-ics]'); if (ic) { icsFor(ic.dataset.ics); return; }
+  const vBtn = e.target.closest('[data-view]');
+  if (vBtn) {
+    ui.view = vBtn.dataset.view;
+    if (ui.view === 'calendar' && !ui.calMonth) {
+      const nextM = (D.matches || []).filter(m => m.status === 'upcoming' && pass(m)).sort((a, b) => keyOf(a).localeCompare(keyOf(b)))[0];
+      ui.calMonth = nextM ? nextM.date.slice(0, 7) : YC.todayJST().slice(0, 7);
+    }
+    render();
+    return;
+  }
+
+  if (e.target.closest('#downloadAllIcsBtn')) {
+    icsAllUpcoming();
+    return;
+  }
+
+  const c = e.target.closest('[data-cat]');
+  if (c) {
+    ui.cat = c.dataset.cat;
+    ui.shown = PAGE;
+    ui.focusDate = '';
+    render();
+    return;
+  }
+
+  const nav = e.target.closest('[data-cal-nav]');
+  if (nav) {
+    ui.calMonth = shiftYm(ui.calMonth, Number(nav.dataset.calNav));
+    ui.focusDate = '';
+    if (ui.season !== 'all' && !ui.calMonth.startsWith(ui.season)) {
+      ui.season = 'all';
+    }
+    render();
+    return;
+  }
+
+  const jmp = e.target.closest('[data-cal-jump]');
+  if (jmp) {
+    ui.calMonth = jmp.dataset.calJump;
+    ui.focusDate = '';
+    if (ui.season !== 'all' && !ui.calMonth.startsWith(ui.season)) {
+      ui.season = 'all';
+    }
+    render();
+    return;
+  }
+
+  const cDay = e.target.closest('[data-cal-day]');
+  if (cDay) {
+    ui.focusDate = cDay.dataset.calDay;
+    const dayMatches = (D.matches || []).filter(m => m.date === ui.focusDate && pass(m));
+    dayMatches.forEach(m => open.add(m.id));
+    render();
+    if (dayMatches[0]) {
+      const rowEl = document.getElementById(dayMatches[0].id);
+      if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    return;
+  }
+
+  const tg = e.target.closest('[data-toggle]');
+  if (tg) {
+    const id = tg.dataset.toggle;
+    open.has(id) ? open.delete(id) : open.add(id);
+    render();
+    return;
+  }
+
+  const ic = e.target.closest('[data-ics]');
+  if (ic) {
+    icsFor(ic.dataset.ics);
+    return;
+  }
+
   const sh = e.target.closest('[data-share]');
   if (sh) {
     const url = location.origin + location.pathname + '#' + sh.dataset.share;
@@ -279,23 +960,57 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(url); toast(); } catch (_) { prompt('URL', url); }
     return;
   }
-  if (e.target.closest('#moreBtn')) { const total = +document.getElementById('moreBtn').dataset.total; ui.shown = ui.shown < total ? ui.shown + PAGE : PAGE; render(); }
-});
-document.getElementById('season').addEventListener('change', e => { ui.season = e.target.value; ui.shown = PAGE; render(); });
 
-/* ---- link diretto #match-9: mostra tutto, apre il dettaglio e scorre ---- */
+  if (e.target.closest('#moreBtn')) {
+    const total = +document.getElementById('moreBtn').dataset.total;
+    ui.shown = ui.shown < total ? ui.shown + PAGE : PAGE;
+    render();
+  }
+});
+
+document.getElementById('season').addEventListener('change', e => {
+  ui.season = e.target.value;
+  ui.shown = PAGE;
+  ui.focusDate = '';
+  if (ui.season !== 'all') {
+    const inSeason = (D.matches || []).filter(pass).sort((a, b) => keyOf(b).localeCompare(keyOf(a)))[0];
+    ui.calMonth = inSeason ? inSeason.date.slice(0, 7) : `${ui.season}-01`;
+  }
+  render();
+});
+
+/* ---- link diretto #match-9 ---- */
 function goToHash() {
   if (!pendingHash || !D) return;
-  const m = (D.matches || []).find(x => x.id === pendingHash); pendingHash = '';
+  const m = (D.matches || []).find(x => x.id === pendingHash);
+  pendingHash = '';
   if (!m) return;
-  ui.cat = 'all'; ui.season = 'all'; ui.shown = 9999; open.add(m.id); render();
-  setTimeout(() => { const el = document.getElementById(m.id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); } }, 150);
+  ui.cat = 'all';
+  ui.season = 'all';
+  ui.shown = 9999;
+  ui.calMonth = String(m.date).slice(0, 7);
+  ui.focusDate = m.date;
+  open.add(m.id);
+  render();
+  setTimeout(() => {
+    const el = document.getElementById(m.id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('flash');
+    }
+  }, 150);
 }
 
 YC.data.load(['matches', 'opponents', 'locations', 'players']).then(d => {
-  D = d; D.matches = Array.isArray(d.matches) ? d.matches : [];
-  const cur = YC.todayJST().slice(0, 4); ui.season = D.matches.some(m => String(m.date).startsWith(cur)) ? cur : 'all';
-  ready = true; render(); goToHash();
+  D = d;
+  D.matches = Array.isArray(d.matches) ? d.matches : [];
+  const cur = YC.todayJST().slice(0, 4);
+  ui.season = D.matches.some(m => String(m.date).startsWith(cur)) ? cur : 'all';
+  const nextM = D.matches.filter(m => m.status === 'upcoming').sort((a, b) => keyOf(a).localeCompare(keyOf(b)))[0];
+  ui.calMonth = nextM ? nextM.date.slice(0, 7) : YC.todayJST().slice(0, 7);
+  ready = true;
+  render();
+  goToHash();
 });
 document.addEventListener('yc:langchange', () => ready && render());
 window.addEventListener('hashchange', () => { pendingHash = decodeURIComponent(location.hash.slice(1)); goToHash(); });
