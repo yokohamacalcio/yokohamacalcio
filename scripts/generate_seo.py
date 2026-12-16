@@ -723,3 +723,101 @@ def ics_fold(line):
         else:
             cur += ch
     out.append(cur)
+    return '\r\n'.join(out)
+
+
+def build_calendar(matches, trainings, locations, opponents):
+    t0 = today_jst()
+    stamp = t0.strftime('%Y%m%dT000000Z')
+    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yokohama Calcio//Site//JA', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Yokohama Calcio', 'X-WR-TIMEZONE:Asia/Tokyo', 'REFRESH-INTERVAL;VALUE=DURATION:PT12H', 'X-PUBLISHED-TTL:PT12H',
+             'BEGIN:VTIMEZONE', 'TZID:Asia/Tokyo', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0900', 'TZOFFSETTO:+0900', 'TZNAME:JST', 'END:STANDARD', 'END:VTIMEZONE']
+
+    def event(uid, start, end, summary, location, desc, url, status='CONFIRMED'):
+        lines.extend(['BEGIN:VEVENT', f'UID:{uid}@yokohamacalcio.com', f'DTSTAMP:{stamp}', f'DTSTART;TZID=Asia/Tokyo:{start:%Y%m%dT%H%M%S}', f'DTEND;TZID=Asia/Tokyo:{end:%Y%m%dT%H%M%S}',
+                      f'SUMMARY:{ics_text(summary)}', f'LOCATION:{ics_text(location)}', f'DESCRIPTION:{ics_text(desc)}', f'URL:{url}', f'STATUS:{status}', 'END:VEVENT'])
+
+    for m in matches:
+        st = match_start(m)
+        if not st or (m.get('status') != 'upcoming' and st.date() < t0 - timedelta(days=60)):
+            continue
+        on, _ = opp_info(m, opponents)
+        ln, _, _ = loc_info(m.get('location_id'), m.get('venue'), locations)
+        home = m.get('isHome', True)
+        name = f'{"Yokohama Calcio" if home else on} vs {on if home else "Yokohama Calcio"}'
+        ours, theirs = parse_score_parts(m)
+        done = ours is not None and m.get('status') != 'upcoming'
+        event(m.get('id', st.strftime('%Y%m%d')), st.replace(tzinfo=None), (st + timedelta(hours=2)).replace(tzinfo=None), name + (f' ({score_left_right(m)})' if done else ''), ln, f'{category_label(m.get("category"))} / {ln}', f'{SITE}/matches.html#{m.get("id", "")}')
+
+    for t in trainings:
+        try:
+            d = datetime.strptime(t.get('date', ''), '%Y-%m-%d')
+        except ValueError:
+            continue
+        if d.date() < t0 or t.get('status') not in (None, 'upcoming', 'cancelled'):
+            continue
+        rng = re.search(r'(\d{1,2}):(\d{2})\s*[-–~]\s*(\d{1,2}):(\d{2})', str(t.get('time') or ''))
+        one = re.search(r'(\d{1,2}):(\d{2})', str(t.get('time') or ''))
+        if rng:
+            start = d.replace(hour=int(rng.group(1)), minute=int(rng.group(2))); end = d.replace(hour=int(rng.group(3)), minute=int(rng.group(4)))
+        elif one:
+            start = d.replace(hour=int(one.group(1)), minute=int(one.group(2))); end = start + timedelta(hours=2)
+        else:
+            start = d.replace(hour=10); end = start + timedelta(hours=2)
+        title = ((t.get('title') or {}).get('ja') or 'チームトレーニング') + ('（体験参加OK）' if t.get('trial_open') else '')
+        venue = t.get('venue') or loc_info(t.get('location_id'), '', locations)[0]
+        desc = '体験参加はこちら: ' + f'{SITE}/contact.html?type=trial' if t.get('trial_open') else 'Yokohama Calcio team training'
+        if t.get('meet_time'):
+            desc += f' / 集合 {t["meet_time"]}'
+        event(t.get('id') or 'tr_' + d.strftime('%Y%m%d'), start, end, title, venue if venue != '-' else '', desc, f'{SITE}/contact.html?type=trial#training', 'CANCELLED' if t.get('status') == 'cancelled' else 'CONFIRMED')
+    lines.append('END:VCALENDAR')
+    return '\r\n'.join(ics_fold(l) for l in lines) + '\r\n'
+
+
+# ============================================================
+# MAIN
+# ============================================================
+if __name__ == '__main__':
+    print(f'📂 ROOT_DIR: {ROOT_DIR}')
+    matches = load_json('matches.json') or []
+    locations = load_json('locations.json') or {}
+    opponents = load_json('opponents.json') or {}
+    players = as_list(load_json('players.json'), 'players')
+    trainings = as_list(load_json('trainings.json'), 'trainings')
+    stats_data = load_json('stats.json') or {}
+    stats_map = stats_data.get('players', {}) or {}
+
+    # 1) PARTITE
+    if matches:
+        up_card, last_card = build_index_cards(matches, locations, opponents)
+        inject_simple('index.html', 'UPCOMING', up_card, 'Prossima partita')
+        inject_simple('index.html', 'PAST', last_card, 'Ultima partita')
+        up_list, past_list = build_matches_page_lists(matches, locations, opponents)
+        inject_simple('matches.html', 'UPCOMING', up_list, 'Partite future')
+        inject_simple('matches.html', 'PAST', past_list, 'Risultati')
+        events = build_event_schemas(matches, locations, opponents, players)
+        for page in ('index.html', 'matches.html'):
+            inject_simple(page, 'SCHEMA_EVENTS', jsonld_blocks(events), 'JSON-LD eventi')
+    else:
+        print('⚠️ matches.json vuoto: salto le partite.')
+
+    # 2) GIOCATORI (solo con PUBLISH_PERSON_NAMES: schede e JSON-LD contengono nomi di persona)
+    if players and PUBLISH_PERSON_NAMES:
+        cards, person_schemas = build_players(players, stats_map)
+        inject_simple('players.html', 'PLAYERS', cards, 'Schede giocatori')
+        inject_simple('players.html', 'SCHEMA_PLAYERS', jsonld_blocks(person_schemas), 'JSON-LD giocatori')
+        inject_simple('index.html', 'SHOWCASE', build_showcase(players, stats_map), 'Showcase')
+
+    # 3) STATISTICHE (solo con PUBLISH_PERSON_NAMES: le classifiche contengono nomi di persona)
+    if players and stats_map and PUBLISH_PERSON_NAMES:
+        for key, body in build_rankings(players, stats_map).items():
+            inject_simple('stats.html', f'RANKING_{key}', body, f'Ranking {key}')
+        inject_simple('stats.html', 'SCHEMA_STATS', jsonld_blocks(build_stats_schemas(players, stats_data)), 'JSON-LD stats')
+
+    # 4) SITEMAP + CALENDARIO
+    if write_if_changed('sitemap.xml', build_sitemap()):
+        print('✅ sitemap.xml aggiornata')
+    if matches or trainings:
+        if write_if_changed('calendar.ics', build_calendar(matches, trainings, locations, opponents), newline=''):
+            print('✅ calendar.ics aggiornato')
+
+    print('🎉 generate_seo.py completato.')
