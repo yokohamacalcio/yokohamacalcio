@@ -19,7 +19,7 @@
     matches: { path: 'matches.json', def: [] }, players: { path: 'players.json', def: [] },
     opponents: { path: 'opponents.json', def: {} }, locations: { path: 'locations.json', def: {} },
     competitions: { path: 'competitions.json', def: [] }, news: { path: 'news.json', def: [] },
-    trainings: { path: 'trainings.json', def: [] }, standings: { path: 'standings.json', def: {} }, stats: { path: 'stats.json', def: {} }
+    trainings: { path: 'trainings.json', def: [] }, club: { path: 'club.json', def: {} }, standings: { path: 'standings.json', def: {} }, stats: { path: 'stats.json', def: {} }
   };
   const State = { lang: sessionStorage.getItem('yc_admin_lang') || localStorage.getItem('preferred_lang') || 'it', token: sessionStorage.getItem(TOKEN_KEY) || '', branch: 'main', canPush: true, data: {}, shas: {}, wrap: {}, sort: {}, q: {}, editing: {} };
   Object.keys(FILES).forEach(k => { State.data[k] = JSON.parse(JSON.stringify(FILES[k].def)); });
@@ -30,7 +30,7 @@
   const t = k => (DICT[State.lang] && DICT[State.lang][k] != null ? DICT[State.lang][k] : (DICT.it[k] != null ? DICT.it[k] : k));
   addDict({
     it: { idTaken: 'L\'ID "{k}" è già usato: scegline un altro.', renameCascade: 'Rinominare "{a}" in "{b}" aggiorna anche {n} riferimenti (partite/allenamenti). Continuare?', exists: '"{k}" esiste già. Sovrascrivere?', loginSub: 'Inserisci il GitHub Token (PAT) per accedere.', loginBtn: 'Accedi', authenticated: 'Autenticato', logout: 'Logout', reset: 'Reset', save: 'Salva su GitHub', cancel: 'Annulla', search: 'Cerca…', actions: 'Azioni', yes: 'Sì', no: 'No', saving: 'Salvataggio…', saved: 'Salvato', none: 'Nessuno', confirmDelete: 'Confermi l\'eliminazione di', usedBy: 'Usato in {n} partite/record. Eliminare comunque?', stale: 'Il file {f} è cambiato su GitHub dopo il caricamento (altro editor?). Sovrascrivere?', readOnly: 'Il token non ha permessi di scrittura sul repository.', unsavedTitle: 'Modifiche non salvate', unsavedMsg: 'Ci sono modifiche non salvate. Cambiare tab?', draftFound: 'Trovato un draft non salvato.', draftRestore: 'Ripristina', draftDiscard: 'Scarta',
-      tMatches: '1. Partite', tPlayers: '2. Rosa', tOpponents: '3. Avversari', tLocations: '4. Campi', tCompetitions: '5. Competizioni', tNews: '6. News', tTrainings: '7. Allenamenti', tLine: '9. Testo LINE', tJson: '9. JSON / Strumenti',
+      tMatches: '1. Partite', tPlayers: '2. Rosa', tOpponents: '3. Avversari', tLocations: '4. Campi', tCompetitions: '5. Competizioni', tNews: '6. News', tTrainings: '7. Allenamenti', tClub: '8. Reclutamento', recTitle: 'Reclutamento giocatori', recLabel: 'Cerchiamo nuovi giocatori', recHelp: 'Se è spento, il sito nasconde "Cerchiamo nuovi giocatori!" e i pulsanti per prenotare una prova, e mostra un avviso. Accendilo quando riaprite il reclutamento.', recOn: 'Ora sul sito: reclutamento APERTO', recOff: 'Ora sul sito: reclutamento CHIUSO', tLine: '9. Testo LINE', tJson: '9. JSON / Strumenti',
       hPlayers: 'Giocatore / Staff', hOpponents: 'Avversario', hLocations: 'Campo / Impianto', hCompetitions: 'Competizione', hNews: 'News (striscia home)', hTrainings: 'Allenamento', list: 'Elenco',
       lNumber: 'Numero maglia', lKanji: 'Nome ufficiale / Kanji', lKana: 'Nome Kana', lRomaji: 'Nome Romaji', lRole: 'Ruolo', lPosition: 'Posizione (es. CM/SB)', lLeadership: 'Leadership', lBirth: 'Data di nascita', lHometown: 'Provenienza', lPhoto: 'Foto (URL)', lCaps: 'Presenze (auto)',
       oNone: 'Nessuno', oCaptain: 'Capitano', oVice: 'Vice capitano (più di uno ok)', oManager: 'Fondatore / Mister', oGk: 'gk – Portiere', oDf: 'df – Difensore', oMf: 'mf – Centrocampista', oFw: 'fw – Attaccante', oStaff: 'staff – Tecnico',
@@ -40,7 +40,7 @@
       lStart: 'Inizio', lEnd: 'Fine', lMeet: 'Ritrovo', lVenue: 'Sede', lUrl: 'Link mappa', lSurfaceTxt: 'Terreno (testo)', lStatus: 'Stato', lTrialOpen: 'Prove aperte', lLocation: 'Campo (opzionale)', lNoteJa: 'Nota JA', lNoteIt: 'Nota IT', lNoteEn: 'Nota EN', stUpcoming: 'In programma', stPast: 'Svolto', stCancelled: 'Annullato', dup7: 'Duplica +7 giorni', thName: 'Nome', thRole: 'Ruolo', thPos: 'Pos.', thTitle: 'Titolo', thLogo: 'Logo', thUsed: 'Usi',
       jsonFile: 'File', jsonLoad: 'Carica', jsonValidate: 'Valida', jsonSave: 'Salva file', jsonOk: 'JSON valido', recalcTitle: 'Ricalcola stats e presenze', recalcBtn: 'Ricalcola stats.json e caps', backup: 'Backup / Ripristino', exportBtn: 'Esporta backup', importBtn: 'Importa backup', jsonWarn: 'Attenzione: modifica diretta del file. Usa il formato corretto.' },
     ja: { idTaken: 'ID「{k}」は既に使われています。別のIDにしてください。', renameCascade: '「{a}」を「{b}」に変更すると、{n}件の参照（試合・練習）も更新されます。続けますか？', exists: '「{k}」は既に存在します。上書きしますか？', loginSub: 'アクセスするには GitHub Token (PAT) を入力してください。', loginBtn: 'ログイン', authenticated: '認証済み', logout: 'ログアウト', reset: 'リセット', save: 'GitHub に保存', cancel: 'キャンセル', search: '検索…', actions: '操作', yes: 'はい', no: 'いいえ', saving: '保存中…', saved: '保存しました', none: 'なし', confirmDelete: '削除しますか:', usedBy: '{n}件で使用中です。それでも削除しますか？', stale: '{f} は読込後にGitHub上で変更されています。上書きしますか？', readOnly: 'このトークンには書き込み権限がありません。', unsavedTitle: '未保存の変更', unsavedMsg: '未保存の変更があります。タブを切り替えますか？', draftFound: '未保存の下書きがあります。', draftRestore: '復元', draftDiscard: '破棄',
-      tMatches: '1. 試合', tPlayers: '2. 選手', tOpponents: '3. 対戦相手', tLocations: '4. 会場', tCompetitions: '5. 大会', tNews: '6. ニュース', tTrainings: '7. 練習', tLine: '9. LINE文', tJson: '10. JSON・ツール',
+      tMatches: '1. 試合', tPlayers: '2. 選手', tOpponents: '3. 対戦相手', tLocations: '4. 会場', tCompetitions: '5. 大会', tNews: '6. ニュース', tTrainings: '7. 練習', tClub: '8. 選手募集', recTitle: '選手の募集', recLabel: '新しい選手を募集する', recHelp: 'オフのあいだ、サイトでは「新メンバー募集中！」や体験申し込みのボタンを隠し、お休み中のお知らせを出します。募集を再開するときはオンにしてください。', recOn: 'いまのサイト：募集中', recOff: 'いまのサイト：募集はお休み', tLine: '9. LINE文', tJson: '10. JSON・ツール',
       hPlayers: '選手・スタッフ', hOpponents: '対戦相手', hLocations: '会場', hCompetitions: '大会・リーグ', hNews: 'ニュース（トップ帯）', hTrainings: '練習日程', list: '一覧',
       lNumber: '背番号', lKanji: '氏名', lKana: 'フリガナ', lRomaji: 'ローマ字', lRole: '役割', lPosition: 'ポジション (例 CM/SB)', lLeadership: '役職', lBirth: '生年月日', lHometown: '出身地', lPhoto: '写真URL', lCaps: '出場数 (自動)',
       oNone: 'なし', oCaptain: 'キャプテン', oVice: '副キャプテン（複数可）', oManager: '創設者・監督', oGk: 'gk – GK', oDf: 'df – DF', oMf: 'mf – MF', oFw: 'fw – FW', oStaff: 'staff – スタッフ',
@@ -50,7 +50,7 @@
       lStart: '開始', lEnd: '終了', lMeet: '集合', lVenue: '場所', lUrl: '地図リンク', lSurfaceTxt: '路面', lStatus: '状態', lTrialOpen: '体験受付中', lLocation: '会場 (任意)', lNoteJa: '備考 JA', lNoteIt: '備考 IT', lNoteEn: '備考 EN', stUpcoming: '予定', stPast: '終了', stCancelled: '中止', dup7: '+7日で複製', thName: '氏名', thRole: '役割', thPos: 'Pos', thTitle: 'タイトル', thLogo: 'ロゴ', thUsed: '使用',
       jsonFile: 'ファイル', jsonLoad: '読込', jsonValidate: '検証', jsonSave: '保存', jsonOk: 'JSON は正常です', recalcTitle: 'スタッツ・出場数の再計算', recalcBtn: 'stats.json と caps を再計算', backup: 'バックアップ・復元', exportBtn: 'バックアップを出力', importBtn: 'バックアップを読込', jsonWarn: '注意: ファイルを直接編集します。形式に注意してください。' },
     en: { idTaken: 'The ID "{k}" is already in use: choose another one.', renameCascade: 'Renaming "{a}" to "{b}" also updates {n} references (matches/trainings). Continue?', exists: '"{k}" already exists. Overwrite?', loginSub: 'Enter your GitHub Personal Access Token (PAT).', loginBtn: 'Login', authenticated: 'Authenticated', logout: 'Logout', reset: 'Reset', save: 'Save to GitHub', cancel: 'Cancel', search: 'Search…', actions: 'Actions', yes: 'Yes', no: 'No', saving: 'Saving…', saved: 'Saved', none: 'None', confirmDelete: 'Delete', usedBy: 'Used in {n} records. Delete anyway?', stale: '{f} changed on GitHub since it was loaded (another editor?). Overwrite?', readOnly: 'This token has no write permission on the repository.', unsavedTitle: 'Unsaved changes', unsavedMsg: 'You have unsaved changes. Switch tab?', draftFound: 'Unsaved draft found.', draftRestore: 'Restore', draftDiscard: 'Discard',
-      tMatches: '1. Matches', tPlayers: '2. Squad', tOpponents: '3. Opponents', tLocations: '4. Venues', tCompetitions: '5. Competitions', tNews: '6. News', tTrainings: '7. Trainings', tLine: '9. LINE text', tJson: '10. JSON / Tools',
+      tMatches: '1. Matches', tPlayers: '2. Squad', tOpponents: '3. Opponents', tLocations: '4. Venues', tCompetitions: '5. Competitions', tNews: '6. News', tTrainings: '7. Trainings', tClub: '8. Recruiting', recTitle: 'Player recruiting', recLabel: 'We are looking for new players', recHelp: 'When off, the site hides "Looking for new players!" and the trial buttons, and shows a notice instead. Turn it on when you reopen recruiting.', recOn: 'Site now: recruiting OPEN', recOff: 'Site now: recruiting CLOSED', tLine: '9. LINE text', tJson: '10. JSON / Tools',
       hPlayers: 'Player / Staff', hOpponents: 'Opponent', hLocations: 'Venue', hCompetitions: 'Competition', hNews: 'News (home ticker)', hTrainings: 'Training session', list: 'List',
       lNumber: 'Shirt number', lKanji: 'Official name / Kanji', lKana: 'Kana name', lRomaji: 'Romaji name', lRole: 'Role', lPosition: 'Position (e.g. CM/SB)', lLeadership: 'Leadership', lBirth: 'Birth date', lHometown: 'Hometown', lPhoto: 'Photo (URL)', lCaps: 'Caps (auto)',
       oNone: 'None', oCaptain: 'Captain', oVice: 'Vice captain (several allowed)', oManager: 'Founder / Manager', oGk: 'gk – Goalkeeper', oDf: 'df – Defender', oMf: 'mf – Midfielder', oFw: 'fw – Forward', oStaff: 'staff – Technical',
@@ -349,6 +349,18 @@
     }
   };
 
+  /* ---------- reclutamento giocatori (club.json) ---------- */
+  function renderClub() {
+    const el = $('recPlayers'); if (!el) return;
+    const on = State.data.club.recruiting_players === true;
+    el.checked = on; $('recState').textContent = t(on ? 'recOn' : 'recOff');
+  }
+  hooks.loaded.push(renderClub); hooks.lang.push(renderClub);
+  async function saveClub() {
+    const on = $('recPlayers').checked, data = { ...State.data.club, recruiting_players: on };
+    if (await save({ club: data }, 'Admin: recruiting players ' + (on ? 'ON' : 'OFF'))) { toast('success', '✅ club.json'); renderClub(); }
+  }
+
   /* ---------- JSON grezzo, backup, azioni ---------- */
   async function jsonLoad() { const n = $('jsonFile').value; $('jsonArea').value = serialize(n, State.data[n]); $('jsonMsg').textContent = ''; }
   function jsonValidate() { try { JSON.parse($('jsonArea').value); $('jsonMsg').style.color = 'var(--green)'; $('jsonMsg').textContent = '✅ ' + t('jsonOk'); return true; } catch (e) { $('jsonMsg').style.color = 'var(--red)'; $('jsonMsg').textContent = '❌ ' + e.message; return false; } }
@@ -378,6 +390,7 @@
     'ent-del': el => deleteEntity(el.dataset.ent, el.dataset.k), 'ent-reset': el => resetEntForm(el.dataset.ent),
     'ent-act': el => ACT[el.dataset.fn](el.dataset.k), 'ent-sort': el => { const s = State.sort[el.dataset.ent], i = +el.dataset.i; if (s.i === i) s.dir *= -1; else { s.i = i; s.dir = 1; } renderEntity(el.dataset.ent); },
     'json-load': jsonLoad, 'json-validate': jsonValidate, 'json-save': jsonSave, 'export-backup': exportBackup, 'import-backup': () => { $('importFile').value = ''; $('importFile').click(); },
+    'club-save': saveClub,
     'recalc': async () => { if (AD.recalc) await AD.recalc(); },
     'switch-tab': async el => { if (AD.isDirty && AD.isDirty() && !await confirmBox(t('unsavedMsg'), false, '⚠️ ' + t('unsavedTitle'))) return; $$('.tab-content').forEach(x => x.classList.add('hidden')); $$('.tab-btn').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-selected', 'false'); }); $(el.dataset.tab).classList.remove('hidden'); el.classList.add('active'); el.setAttribute('aria-selected', 'true'); }
   };

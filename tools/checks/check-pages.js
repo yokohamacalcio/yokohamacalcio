@@ -5,7 +5,8 @@
      ❌ errori JavaScript nella pagina
      ⚠️  testo giapponese rimasto nelle lingue diverse dal giapponese (esclusi i nomi presi dai dati:
         giocatori, avversari, campi, allenamenti)
-   e controlla che contact.html?type=trial#training porti al calendario delle prove.
+   e controlla che contact.html?type=trial#training porti al calendario delle prove (reclutamento aperto)
+   e che, con il reclutamento chiuso (club.json), spariscano i pulsanti di prova e compaia l'avviso.
    Le risorse esterne (CDN, font, hub) possono essere bloccate: non contano come errori.
    Uso:  npm install --no-save playwright && npx playwright install chromium   (una volta)
          node tools/checks/check-pages.js [pagina.html ...]                     (exit 1 se ci sono errori) */
@@ -58,15 +59,36 @@ server.listen(0, async () => {
     console.log(`${mark} ${lang} ${page}` + (errs.length ? ` errori JS: ${errs.join(' | ').slice(0, 200)}` : '') + (leftovers.length ? ` testo giapponese: ${leftovers.slice(0, 6).map(s => JSON.stringify(s.slice(0, 30))).join(', ')}${leftovers.length > 6 ? ` (+${leftovers.length - 6})` : ''}` : ''));
     await p.close();
   }
-  if (!process.argv.slice(2).length || pages.includes('contact.html')) {   // il link "#training" porta al calendario?
-    const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    await p.route(u => !u.href.startsWith(base), r => r.abort());
-    await p.goto(`${base}contact.html?type=trial#training`, { waitUntil: 'networkidle' }).catch(() => {}); await p.waitForTimeout(500);
-    const top = await p.evaluate(() => { const el = document.getElementById('trialDatesWrapper'); return el ? Math.round(el.getBoundingClientRect().top) : null; });
-    const ok = top !== null && top >= 0 && top < 300;
-    if (!ok) warnings++;
-    console.log(`${ok ? '✅' : '⚠️ '} contact.html?type=trial#training: calendario a ${top}px dall'alto (atteso < 300)`);
-    await p.close();
+  if (!process.argv.slice(2).length || pages.includes('contact.html') || pages.includes('index.html')) {
+    /* interruttore "reclutamento" (club.json): provo entrambi gli stati, sostituendo il file nella risposta */
+    const open = async (url, on) => {
+      const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await p.route(u => !u.href.startsWith(base), r => r.abort());
+      await p.route(u => /\/club\.json/.test(u.pathname), r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ recruiting_players: on }) }));
+      await p.goto(base + url, { waitUntil: 'networkidle' }).catch(() => {}); await p.waitForTimeout(500);
+      return p;
+    };
+    const report = (ok, msg) => { if (!ok) warnings++; console.log(`${ok ? '✅' : '⚠️ '} ${msg}`); };
+    for (const on of [true, false]) {
+      const tag = on ? 'reclutamento ON ' : 'reclutamento OFF';
+      let p = await open('contact.html?type=trial#training', on);
+      const c = await p.evaluate(() => {
+        const el = document.getElementById('trialDatesWrapper'), o = document.querySelector('#category option[value="trial"]');
+        const vis = e => !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
+        return { top: vis(el) ? Math.round(el.getBoundingClientRect().top) : null, trial: !!o && !o.disabled, note: vis(document.querySelector('.rec-note')) };
+      });
+      if (on) report(c.top !== null && c.top >= 0 && c.top < 300 && c.trial && !c.note, `${tag} contact.html?type=trial#training: calendario a ${c.top}px dall'alto (atteso < 300), opzione prova attiva, nessun avviso`);
+      else report(c.top === null && !c.trial && c.note, `${tag} contact.html?type=trial#training: opzione prova nascosta, avviso visibile`);
+      await p.close();
+      p = await open('index.html', on);
+      const i = await p.evaluate(() => {
+        const vis = e => !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
+        return { recOn: [...document.querySelectorAll('.rec-on')].filter(e => !e.closest('.mobile-nav, .mobile-submenu, .dropdown-menu, .floating-cta')).map(vis), note: vis(document.querySelector('.rec-note')) };
+      });
+      const allOn = i.recOn.length > 0 && i.recOn.every(Boolean), allOff = i.recOn.every(v => !v);
+      report(on ? allOn && !i.note : allOff && i.note, `${tag} index.html: ${i.recOn.filter(Boolean).length}/${i.recOn.length} elementi "rec-on" visibili, avviso ${i.note ? 'visibile' : 'nascosto'}`);
+      await p.close();
+    }
   }
   await browser.close(); server.close();
   console.log(errors ? `\n❌ ${errors} errori JS, ${warnings} avvisi` : `\n✅ nessun errore JS (${warnings} avvisi)`);

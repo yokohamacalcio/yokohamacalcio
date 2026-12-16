@@ -70,6 +70,7 @@
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-competitions" role="tab" aria-selected="false"><i class="fas fa-trophy"></i> <span data-i18n="tCompetitions"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-news" role="tab" aria-selected="false"><i class="fas fa-newspaper"></i> <span data-i18n="tNews"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-trainings" role="tab" aria-selected="false"><i class="fas fa-running"></i> <span data-i18n="tTrainings"></span></button>
+    <button class="tab-btn" data-action="switch-tab" data-tab="tab-club" role="tab" aria-selected="false"><i class="fas fa-user-plus"></i> <span data-i18n="tClub"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-line" role="tab" aria-selected="false"><i class="fab fa-line"></i> <span data-i18n="tLine"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-json" role="tab" aria-selected="false"><i class="fas fa-screwdriver-wrench"></i> <span data-i18n="tJson"></span></button>
   </div>
@@ -191,6 +192,17 @@
   <div id="tab-news" class="tab-content hidden" role="tabpanel"></div>
   <div id="tab-trainings" class="tab-content hidden" role="tabpanel"></div>
 
+  <!-- 8. RECLUTAMENTO (club.json) -->
+  <div id="tab-club" class="tab-content hidden" role="tabpanel">
+    <div class="section-box">
+      <h3><i class="fas fa-user-plus"></i> <span data-i18n="recTitle"></span></h3>
+      <p class="muted" data-i18n="recHelp"></p>
+      <div class="form-group chk"><label class="inline" for="recPlayers" data-i18n="recLabel"></label><input type="checkbox" id="recPlayers"></div>
+      <p id="recState" style="font-weight:700"></p>
+      <div class="btn-row"><button type="button" class="btn-submit green" data-action="club-save" data-i18n="save"></button></div>
+    </div>
+  </div>
+
   <!-- 8. LINE -->
   <div id="tab-line" class="tab-content hidden" role="tabpanel">
     <div class="section-box">
@@ -229,7 +241,7 @@
       <p class="muted" data-i18n="jsonWarn"></p>
       <div class="row">
         <div class="form-group"><label for="jsonFile" data-i18n="jsonFile"></label>
-          <select id="jsonFile" class="form-control"><option value="matches">matches.json</option><option value="players">players.json</option><option value="opponents">opponents.json</option><option value="locations">locations.json</option><option value="competitions">competitions.json</option><option value="news">news.json</option><option value="trainings">trainings.json</option><option value="standings">standings.json</option><option value="stats">stats.json (auto)</option></select></div>
+          <select id="jsonFile" class="form-control"><option value="matches">matches.json</option><option value="players">players.json</option><option value="opponents">opponents.json</option><option value="locations">locations.json</option><option value="competitions">competitions.json</option><option value="club">club.json</option><option value="news">news.json</option><option value="trainings">trainings.json</option><option value="standings">standings.json</option><option value="stats">stats.json (auto)</option></select></div>
       </div>
       <div class="btn-row" style="margin:0 0 10px"><button type="button" class="btn-reset" data-action="json-load"><i class="fas fa-folder-open"></i> <span data-i18n="jsonLoad"></span></button><button type="button" class="btn-reset" data-action="json-validate"><i class="fas fa-check"></i> <span data-i18n="jsonValidate"></span></button><span id="jsonMsg" style="font-weight:700;align-self:center"></span></div>
       <textarea id="jsonArea" class="form-control" rows="18" spellcheck="false"></textarea>
