@@ -29,9 +29,9 @@ ROOT_DIR = BASE_DIR if os.path.exists(os.path.join(BASE_DIR, 'matches.json')) el
 
 SITE = 'https://yokohamacalcio.com'
 # Nomi dei giocatori nell'HTML generato (marcatori/assist/MVP negli elenchi partite, nelle card e nel
-# JSON-LD; schede giocatori e classifiche). True = come prima del 10/11. Con False i nomi non finiscono
-# nell'HTML generato (utile se un giorno si vuole che motori di ricerca e AI non li indicizzino).
-PUBLISH_PERSON_NAMES = True
+# JSON-LD; schede giocatori e classifiche): disattivati, così motori di ricerca e AI non li indicizzano.
+# I nomi restano visibili ai visitatori: li carica il JavaScript dai .json, che robots.txt esclude dai crawler.
+PUBLISH_PERSON_NAMES = False
 LOGO = './immagini/logo.png?v=2'
 JST = timezone(timedelta(hours=9))
 
