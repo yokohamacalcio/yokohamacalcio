@@ -54,6 +54,8 @@
         <input type="hidden" id="hiddenSecretKey" value="YokohamaCalcioSecret2026SecureKey!">
         <input type="hidden" id="formLoadTimestamp">
 
+        <p class="rec-off rec-note"><i class="fas fa-circle-info" aria-hidden="true"></i><span data-i18n="rec.closed"></span></p>
+
         <!-- 1. CATEGORIA (SEMPRE VISIBILE) -->
         <div class="form-group">
           <label for="category"><span data-i18n="form.category_label">お問い合わせ種別</span> <span class="required-tag" data-i18n="form.required">必須</span></label>
@@ -360,7 +362,7 @@ function renderTrialSummary() {
 
 document.addEventListener('yc:booking', e => {
   booking = e.detail;
-  if (!cat() && booking.items.length) { $('category').value = 'trial'; updateSectionVisibility(); setSubject(); }
+  if (!cat() && booking.items.length && !$('category').querySelector('option[value="trial"]').disabled) { $('category').value = 'trial'; updateSectionVisibility(); setSubject(); }
   renderTrialSummary();
 });
 
@@ -542,6 +544,12 @@ window.addEventListener('DOMContentLoaded', () => {
   const type = new URLSearchParams(location.search).get('type');
   if (['other', 'match', 'sponsor', 'trial', 'staff'].includes(type)) $('category').value = type;
   applyKana(L()); updateSectionVisibility(); setSubject();
+  // reclutamento chiuso (club.json): niente "prova giocatore" nel modulo; il messaggio .rec-off spiega il perché
+  YC.recruiting.then(on => {
+    if (on) return;
+    const o = $('category').querySelector('option[value="trial"]'); o.disabled = true; o.hidden = true;
+    if (cat() === 'trial') { $('category').value = ''; updateSectionVisibility(); setSubject(); }
+  });
   // "#training" (menu, home, calendario...): la sezione date è nascosta finché non c'è il tipo, quindi lo scroll va fatto qui
   if (location.hash === '#training' && $('trialDatesWrapper').style.display !== 'none') requestAnimationFrame(() => $('trialDatesWrapper').scrollIntoView({ block: 'start' }));
 

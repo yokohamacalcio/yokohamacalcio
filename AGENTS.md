@@ -35,6 +35,7 @@ GitHub（このリポジトリ） main ブランチ ＝ 公開中のサイトそ
 | `js/admin-*.js` / `admin.html` | 管理画面。`admin-stats.js` がスタッツ計算の正本（ブラウザでも Node でも動く） |
 | `scripts/generate_seo.py` | 静的な試合一覧・JSON-LD・sitemap.xml・calendar.ics の生成（`PUBLISH_PERSON_NAMES` で選手名を出すか切り替え） |
 | `players.json` `matches.json` `stats.json` ほか | サイトのデータ。`stats.json` は管理画面が `admin-stats.js` で作る |
+| `club.json` | クラブ全体の設定。`recruiting_players`（選手募集中か）を管理画面「8. 選手募集」で切り替える。募集中だけ見せる要素には `class="rec-on"`、お休み中だけ見せる要素には `class="rec-off"` を付ける（`js/common.js` と `site-extras.css`） |
 | `tools/checks/` | 確認用スクリプト（§5） |
 | `docs/` | ADR・用語集 |
 

@@ -765,3 +765,9 @@ textarea.form-control { height: auto; min-height: 120px; padding: 12px 14px; }
 .stats-section-title { font-family: var(--font-brand, 'Bebas Neue', sans-serif); font-size: 1.7rem; color: var(--dark-navy, #003c82); border-bottom: 3px solid var(--dark-navy, #003c82); padding-bottom: 8px; margin: 40px 0 22px; display: flex; align-items: center; gap: 10px; letter-spacing: 1px; }
 .stats-section-title i { color: var(--primary-sky, #87ceeb); }
 @media (max-width: 600px) { .stats-table th, .stats-table td { padding: 8px 4px; font-size: .76rem; } }
+/* Reclutamento giocatori: <html data-recruiting="on|off"> impostato da js/common.js (club.json).
+   Finché lo stato non è noto, entrambi restano nascosti (niente "Cerchiamo giocatori!" che poi sparisce). */
+html:not([data-recruiting="on"]) .rec-on { display: none !important; }
+html:not([data-recruiting="off"]) .rec-off { display: none !important; }
+.rec-note { display: flex; gap: 12px; align-items: flex-start; background: #fff8e1; border: 1px solid #f5d27a; border-left: 5px solid #f0b429; color: #5c4400; border-radius: 10px; padding: 14px 16px; margin: 0 auto 20px; max-width: 760px; font-weight: 600; line-height: 1.6; text-align: left; }
+.rec-note i { color: #c98a00; margin-top: 4px; }
