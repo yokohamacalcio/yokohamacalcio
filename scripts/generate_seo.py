@@ -28,6 +28,10 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = BASE_DIR if os.path.exists(os.path.join(BASE_DIR, 'matches.json')) else os.path.dirname(BASE_DIR)
 
 SITE = 'https://yokohamacalcio.com'
+# Nomi dei giocatori nell'HTML generato (elenchi partite, card, JSON-LD): disattivati, così motori di
+# ricerca e AI non li indicizzano. I nomi restano visibili ai visitatori: li carica il JavaScript dai
+# .json, che robots.txt esclude dai crawler.
+PUBLISH_PERSON_NAMES = False
 LOGO = './immagini/logo.png?v=2'
 JST = timezone(timedelta(hours=9))
 
@@ -161,6 +165,8 @@ def score_left_right(m):
 
 
 def get_match_scorers(m):
+    if not PUBLISH_PERSON_NAMES:   # niente nomi di persona nell'HTML generato
+        return []
     scorers = []
     sub_matches = m.get('sub_matches') or m.get('subMatches') or []
     if sub_matches:
@@ -174,6 +180,8 @@ def get_match_scorers(m):
 
 
 def get_match_assists(m):
+    if not PUBLISH_PERSON_NAMES:   # niente nomi di persona nell'HTML generato
+        return []
     assists = []
     sub_matches = m.get('sub_matches') or m.get('subMatches') or []
     if sub_matches:
@@ -187,6 +195,8 @@ def get_match_assists(m):
 
 
 def get_match_mvps(m):
+    if not PUBLISH_PERSON_NAMES:   # niente nomi di persona nell'HTML generato
+        return []
     mvps = []
     sub_matches = m.get('sub_matches') or m.get('subMatches') or []
     if sub_matches:
