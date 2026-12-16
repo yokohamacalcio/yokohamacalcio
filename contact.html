@@ -90,7 +90,7 @@
         <div id="dynamicFormContainer">
 
           <!-- CALENDARIO & DATE PROVINO (trial / staff) -->
-          <div id="trialDatesWrapper" style="display:none; flex-direction:column;">
+          <div id="trialDatesWrapper" style="display:none; flex-direction:column; scroll-margin-top: 96px;">
             <div class="field-section-title"><i class="fas fa-calendar-check"></i> <span data-i18n="form.trial_dates_sec_title">体験希望日の選択</span></div>
             
             <div id="bookingRoot" style="margin-bottom: 12px;"></div>
@@ -542,6 +542,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const type = new URLSearchParams(location.search).get('type');
   if (['other', 'match', 'sponsor', 'trial', 'staff'].includes(type)) $('category').value = type;
   applyKana(L()); updateSectionVisibility(); setSubject();
+  // "#training" (menu, home, calendario...): la sezione date è nascosta finché non c'è il tipo, quindi lo scroll va fatto qui
+  if (location.hash === '#training' && $('trialDatesWrapper').style.display !== 'none') requestAnimationFrame(() => $('trialDatesWrapper').scrollIntoView({ block: 'start' }));
 
   /* Gestione Toast Copia Email Standard */
   $('copyEmailBtn').addEventListener('click', () => {
