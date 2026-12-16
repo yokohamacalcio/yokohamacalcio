@@ -53,6 +53,7 @@ GitHub（このリポジトリ） main ブランチ ＝ 公開中のサイトそ
 - **1つの PR には1つの課題**。ブランチは `claude/…` などの作業用ブランチから。**main に直接 push しない**。
 - PR 前に `git fetch origin main` で main の最新を確認する。オーナーは頻繁に main を直接編集・保存している。
 - **PR の説明文は日本語**で、オーナー（イタリア語話者・非エンジニア）向けに「何が変わるか／マージ後にやること／戻し方（Revert）」を書く。**イタリア語訳は `<details>` で折りたたむ**。技術的な詳細は最後にまとめる。
+- PR・Issue・オーナーへの連絡（LINE の文面など）には、**「なぜこの変更をするのか（今何が困っているか）」と「この変更で誰が嬉しいのか」**を必ず書く（[ADR 0007](docs/adr/0007-explain-why-and-who.md)）。PR の説明文は「なぜ変えるのか → 誰が嬉しいのか → 何が変わるか → マージ後にやること → 戻し方 →（折りたたみの）イタリア語 → 技術的な詳細」の順。
 - PR・Issue の**担当者は `yokohamacalcio`**（オーナー）。マージするのはオーナー。
 - 見た目に関わる PR には**変更前・変更後のスクリーンショット**を付ける。画像は **`pr-assets` ブランチ**（main にマージしない）に置き、`https://github.com/yokohamacalcio/yokohamacalcio/blob/pr-assets/<フォルダ>/<画像>.png?raw=true` で参照する（[ADR 0004](docs/adr/0004-pr-screenshots-branch.md)）。
 - マージの順番に依存がある PR は、説明文の先頭に ⚠️ で書く。別の PR のブランチを base にした PR は、マージ先が main にならないので避ける。
