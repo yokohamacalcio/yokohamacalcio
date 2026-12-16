@@ -9,9 +9,9 @@
 
   /* ---------- traduzioni del layout condiviso ---------- */
   const SHARED = {
-    ja: { 'nav.trial': '体験申し込み', 'nav.home': 'ホーム', 'nav.about_group': 'クラブ', 'nav.team_group': 'チーム・選手', 'nav.about': 'チーム紹介', 'nav.players': '選手紹介', 'nav.stats': '成績・スタッツ', 'nav.matches': '試合日程・結果', 'nav.gallery': 'ギャラリー', 'nav.faq': 'よくある質問', 'nav.shop': 'ショップ', 'nav.sponsors': 'パートナー', 'nav.contact': 'お問い合わせ', 'btn.back_home': 'ホームに戻る', 'cta.trial': '体験参加を申し込む', 'nav.join': '入団・体験', 'nav.cta': 'お問い合わせ', 'nav.contact_short': 'お問い合わせ', 'footer.tagline': '横浜に咲くイタリアの情熱。サッカーで心をつなぐ場所。', 'footer.privacy': 'プライバシー' },
-    it: { 'nav.trial': 'Prenota una prova', 'nav.home': 'Home', 'nav.about_group': 'CLUB', 'nav.team_group': 'SQUADRA', 'nav.about': 'Chi Siamo', 'nav.players': 'Giocatori', 'nav.stats': 'Statistiche', 'nav.matches': 'Partite & Risultati', 'nav.gallery': 'Galleria', 'nav.faq': 'FAQ', 'nav.shop': 'Shop', 'nav.sponsors': 'Partner', 'nav.contact': 'Contatti', 'btn.back_home': 'Torna alla Home', 'cta.trial': 'Prenota una prova', 'nav.join': 'Unisciti a noi', 'nav.cta': 'Contatti', 'nav.contact_short': 'Contatti', 'footer.tagline': 'La passione italiana nel cuore di Yokohama. Il calcio che unisce le persone.', 'footer.privacy': 'Privacy' },
-    en: { 'nav.trial': 'Book a trial', 'nav.home': 'Home', 'nav.about_group': 'CLUB', 'nav.team_group': 'TEAM', 'nav.about': 'About Us', 'nav.players': 'Players', 'nav.stats': 'Stats', 'nav.matches': 'Matches & Results', 'nav.gallery': 'Gallery', 'nav.faq': 'FAQ', 'nav.shop': 'Shop', 'nav.sponsors': 'Partners', 'nav.contact': 'Contact Us', 'btn.back_home': 'Back to Home', 'cta.trial': 'Book a trial', 'nav.join': 'Join Us', 'nav.cta': 'Contact', 'nav.contact_short': 'Contact', 'footer.tagline': 'Italian football passion in Yokohama. Where football connects people.', 'footer.privacy': 'Privacy' }
+    ja: { 'nav.join_info': '入団・体験のご案内', 'nav.trial': '体験申し込み', 'nav.home': 'ホーム', 'nav.about_group': 'クラブ', 'nav.team_group': 'チーム・選手', 'nav.about': 'チーム紹介', 'nav.players': '選手紹介', 'nav.stats': '成績・スタッツ', 'nav.matches': '試合日程・結果', 'nav.gallery': 'ギャラリー', 'nav.faq': 'よくある質問', 'nav.shop': 'ショップ', 'nav.sponsors': 'パートナー', 'nav.contact': 'お問い合わせ', 'btn.back_home': 'ホームに戻る', 'cta.trial': '体験参加を申し込む', 'nav.join': '入団・体験', 'nav.cta': 'お問い合わせ', 'nav.contact_short': 'お問い合わせ', 'footer.tagline': '横浜に咲くイタリアの情熱。サッカーで心をつなぐ場所。', 'footer.privacy': 'プライバシー' },
+    it: { 'nav.join_info': 'Unisciti a noi', 'nav.trial': 'Prenota una prova', 'nav.home': 'Home', 'nav.about_group': 'CLUB', 'nav.team_group': 'SQUADRA', 'nav.about': 'Chi Siamo', 'nav.players': 'Giocatori', 'nav.stats': 'Statistiche', 'nav.matches': 'Partite & Risultati', 'nav.gallery': 'Galleria', 'nav.faq': 'FAQ', 'nav.shop': 'Shop', 'nav.sponsors': 'Partner', 'nav.contact': 'Contatti', 'btn.back_home': 'Torna alla Home', 'cta.trial': 'Prenota una prova', 'nav.join': 'Unisciti a noi', 'nav.cta': 'Contatti', 'nav.contact_short': 'Contatti', 'footer.tagline': 'La passione italiana nel cuore di Yokohama. Il calcio che unisce le persone.', 'footer.privacy': 'Privacy' },
+    en: { 'nav.join_info': 'Join Us', 'nav.trial': 'Book a trial', 'nav.home': 'Home', 'nav.about_group': 'CLUB', 'nav.team_group': 'TEAM', 'nav.about': 'About Us', 'nav.players': 'Players', 'nav.stats': 'Stats', 'nav.matches': 'Matches & Results', 'nav.gallery': 'Gallery', 'nav.faq': 'FAQ', 'nav.shop': 'Shop', 'nav.sponsors': 'Partners', 'nav.contact': 'Contact Us', 'btn.back_home': 'Back to Home', 'cta.trial': 'Book a trial', 'nav.join': 'Join Us', 'nav.cta': 'Contact', 'nav.contact_short': 'Contact', 'footer.tagline': 'Italian football passion in Yokohama. Where football connects people.', 'footer.privacy': 'Privacy' }
   };
   const ARIA = {
     ja: { menu: 'メニュー', close: '閉じる', top: 'ページ上部へ', prev: '前へ', next: '次へ' },
@@ -106,8 +106,8 @@
       </div>
       ${item('matches.html', 'nav.matches', 'matches')}
       <div class="nav-item dropdown">
-        <span class="dropdown-toggle${grp(['faq', 'contact'])}" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.join"></span> <i class="fas fa-chevron-down nav-arrow"></i></span>
-        <div class="dropdown-menu">${item('faq.html', 'nav.faq', 'faq')}${item(TRIAL + '#training', 'nav.trial', 'contact')}</div>
+        <span class="dropdown-toggle${grp(['join', 'faq', 'contact'])}" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.join"></span> <i class="fas fa-chevron-down nav-arrow"></i></span>
+        <div class="dropdown-menu">${item('join.html', 'nav.join_info', 'join')}${item('faq.html', 'nav.faq', 'faq')}${item(TRIAL + '#training', 'nav.trial', 'contact')}</div>
       </div>
       <a href="index.html#shop" data-i18n="nav.shop"></a>
       <a href="${CONTACT}" class="nav-cta-btn" data-i18n="nav.cta"></a>
@@ -131,7 +131,7 @@
     <a href="matches.html" class="mobile-link${on('matches')}"><i class="fas fa-calendar-alt menu-icon"></i> <span data-i18n="nav.matches"></span></a>
     <div class="mobile-dropdown-group">
       <button class="mobile-dropdown-toggle"><div class="mobile-dropdown-toggle-left"><i class="fas fa-running menu-icon"></i><span data-i18n="nav.join"></span></div><i class="fas fa-chevron-down mobile-arrow" style="color:#87ceeb"></i></button>
-      <div class="mobile-submenu hidden"><a href="faq.html" class="mobile-link sub${on('faq')}" data-i18n="nav.faq"></a><a href="${TRIAL}#training" class="mobile-link sub${on('contact')}" data-i18n="nav.trial"></a></div>
+      <div class="mobile-submenu hidden"><a href="join.html" class="mobile-link sub${on('join')}" data-i18n="nav.join_info"></a><a href="faq.html" class="mobile-link sub${on('faq')}" data-i18n="nav.faq"></a><a href="${TRIAL}#training" class="mobile-link sub${on('contact')}" data-i18n="nav.trial"></a></div>
     </div>
     <a href="index.html#shop" class="mobile-link"><i class="fas fa-shopping-bag menu-icon"></i> <span data-i18n="nav.shop"></span></a>
     <div class="mobile-cta-wrapper"><a href="${CONTACT}" class="mobile-cta-btn"><i class="fas fa-envelope"></i> <span data-i18n="nav.cta"></span></a></div>
@@ -151,7 +151,7 @@
   </div>
   <div class="footer-col"><h4 data-i18n="nav.about_group"></h4><a href="about.html" data-i18n="nav.about"></a><a href="index.html#gallery" data-i18n="nav.gallery"></a><a href="index.html#sponsors" data-i18n="nav.sponsors"></a><a href="index.html#shop" data-i18n="nav.shop"></a></div>
   <div class="footer-col"><h4 data-i18n="nav.team_group"></h4><a href="players.html" data-i18n="nav.players"></a><a href="stats.html" data-i18n="nav.stats"></a><a href="matches.html" data-i18n="nav.matches"></a></div>
-  <div class="footer-col"><h4 data-i18n="nav.join"></h4><a href="faq.html" data-i18n="nav.faq"></a><a href="${TRIAL}#training" data-i18n="nav.trial"></a><a href="privacy.html" data-i18n="footer.privacy"></a></div>
+  <div class="footer-col"><h4 data-i18n="nav.join"></h4><a href="join.html" data-i18n="nav.join_info"></a><a href="faq.html" data-i18n="nav.faq"></a><a href="${TRIAL}#training" data-i18n="nav.trial"></a><a href="privacy.html" data-i18n="footer.privacy"></a></div>
 </div><p class="footer-copy">&copy; <span id="currentYear"></span> Yokohama Calcio. All Rights Reserved.</p></footer>`;
 
   function insert(html) {
@@ -200,7 +200,7 @@
   function initCta() {
     if (/\/contact(\.html)?\/?$/.test(location.pathname)) return;
     ctaEl = document.createElement('a');
-    ctaEl.className = 'floating-cta is-hidden'; ctaEl.href = TRIAL;
+    ctaEl.className = 'floating-cta is-hidden'; ctaEl.href = TRIAL + '#training';
     ctaEl.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i><span></span>';
     document.body.appendChild(ctaEl);
     renderCta();
