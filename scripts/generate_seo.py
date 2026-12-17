@@ -667,6 +667,7 @@ PAGES = [
     ('players.html', '/players.html', '0.8', 'weekly', ['players.html', 'players.json', 'stats.json']),
     ('stats.html', '/stats.html', '0.8', 'weekly', ['stats.html', 'matches.json', 'stats.json']),
     ('about.html', '/about.html', '0.7', 'monthly', ['about.html', 'players.json']),
+    ('join.html', '/join.html', '0.8', 'weekly', ['join.html', 'trainings.json']),
     ('contact.html', '/contact.html', '0.7', 'weekly', ['contact.html', 'trainings.json']),
     ('faq.html', '/faq.html', '0.6', 'monthly', ['faq.html']),
     ('privacy.html', '/privacy.html', '0.3', 'yearly', ['privacy.html']),
