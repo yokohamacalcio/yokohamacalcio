@@ -58,29 +58,260 @@
 }
 </script>
 <style>
-.join-wrap { max-width: 960px; margin: 0 auto; }
-.join-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: -34px auto 26px; position: relative; z-index: 2; }
-.join-fact { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 16px 14px; box-shadow: 0 8px 22px rgba(0, 60, 130, .08); }
-.join-fact i { color: var(--primary-sky, #12A0D7); font-size: 1.2rem; }
-.join-fact b { display: block; color: var(--dark-navy, #003c82); font-size: .82rem; letter-spacing: .5px; margin: 8px 0 2px; text-transform: uppercase; }
-.join-fact span { color: #1e293b; font-weight: 700; font-size: .98rem; line-height: 1.45; }
-.join-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 26px 24px; margin-bottom: 20px; }
-.join-block h2 { color: var(--dark-navy, #003c82); font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
-.join-block h2 i { color: var(--primary-sky, #12A0D7); }
-.join-cta { display: inline-flex; align-items: center; gap: 10px; background: var(--primary-sky, #12A0D7); color: #fff !important; font-weight: 800; padding: 14px 26px; border-radius: 30px; text-decoration: none; box-shadow: 0 8px 20px rgba(18, 160, 215, .3); }
-.join-cta:hover { background: var(--primary-sky-hover, #0e86b5); }
-.join-sub { display: inline-flex; align-items: center; gap: 8px; color: var(--dark-navy, #003c82) !important; font-weight: 700; text-decoration: none; padding: 12px 4px; }
-.join-next { display: grid; gap: 10px; margin-bottom: 18px; }
-.join-next a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; border: 1px solid #cfe8f5; background: #f5fbfe; border-radius: 12px; padding: 12px 16px; text-decoration: none; color: #1e293b; }
-.join-next a:hover { border-color: var(--primary-sky, #12A0D7); }
-.join-next a > span:first-child { flex: 1 1 200px; min-width: 0; }
-.join-next .d { font-weight: 800; color: var(--dark-navy, #003c82); }
-.join-next .m { font-size: .88rem; color: #475569; }
-.join-next .go { font-weight: 800; color: var(--primary-sky, #12A0D7); white-space: nowrap; }
-.join-sk { display: none; }
-.js .join-sk {
+/* --- Pulizia generale e coerenza visiva con index.html --- */
+#joinHero, #joinHero *,
+#joinPage, #joinPage * {
+  box-sizing: border-box;
+}
+#joinHero {
+  padding: 56px 20px 64px;
+  text-align: center;
+}
+#joinHero h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+#joinHero p {
+  max-width: 680px;
+  margin: 10px auto 0;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+#joinPage.join-main {
+  position: relative;
+  overflow-x: clip;
+  padding-top: 0;
+}
+#joinPage .join-wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* --- Quick Facts (4 col desktop, 2x2 tablet/mobile, zero orfani) --- */
+#joinPage .join-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: -34px 0 6px;
+  position: relative;
+  z-index: 2;
+  align-items: stretch;
+}
+#joinPage .join-fact {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 6px 20px rgba(0, 60, 130, .07);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+#joinPage .join-fact:hover {
+  border-color: #bae6fd;
+  box-shadow: 0 8px 24px rgba(0, 60, 130, .10);
+}
+#joinPage .join-fact-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #eef7fc;
+  color: var(--primary-sky, #12A0D7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+  margin-bottom: 4px;
+}
+#joinPage .join-fact b {
   display: block;
-  height: 50px;
+  color: var(--dark-navy, #003c82);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+#joinPage .join-fact span:not(.join-fact-icon) {
+  color: #1e293b;
+  font-weight: 700;
+  font-size: .92rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+/* --- Card/Sezioni principali --- */
+#joinPage .join-block {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 26px 24px;
+  margin: 0;
+  box-shadow: 0 4px 18px rgba(0, 60, 130, .06);
+  min-width: 0;
+  overflow-wrap: break-word;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+#joinPage .join-block:hover {
+  border-color: #dbeafe;
+  box-shadow: 0 8px 24px rgba(0, 60, 130, .08);
+}
+#joinPage .join-block#next {
+  border-color: #bae6fd;
+  border-top: 3px solid var(--primary-sky, #12A0D7);
+}
+#joinPage .join-block h2 {
+  color: var(--dark-navy, #003c82);
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+#joinPage .join-block h2 i {
+  color: var(--primary-sky, #12A0D7);
+  flex-shrink: 0;
+}
+
+/* --- Pulsanti coerenti con index.html --- */
+#joinPage .join-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  max-width: 100%;
+  background: var(--primary-sky, #12A0D7);
+  color: #fff !important;
+  font-weight: 800;
+  font-size: .95rem;
+  line-height: 1.3;
+  text-align: center;
+  padding: 13px 26px;
+  border-radius: 30px;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(18, 160, 215, .28);
+  transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+#joinPage .join-cta:hover {
+  background: var(--primary-sky-hover, #0e86b5);
+  box-shadow: 0 10px 24px rgba(18, 160, 215, .36);
+}
+#joinPage .join-cta i {
+  flex-shrink: 0;
+}
+#joinPage .join-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dark-navy, #003c82) !important;
+  font-weight: 700;
+  font-size: .92rem;
+  line-height: 1.35;
+  text-decoration: none;
+  padding: 6px 0;
+  transition: color .15s ease;
+}
+#joinPage .join-sub:hover {
+  color: var(--primary-sky, #12A0D7) !important;
+}
+#joinPage .join-sub i {
+  flex-shrink: 0;
+  font-size: .82rem;
+}
+
+/* --- Prossime prove --- */
+#joinPage .join-next {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+#joinPage .join-next a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  border: 1px solid #cfe8f5;
+  background: #f5fbfe;
+  border-radius: 12px;
+  padding: 13px 16px;
+  text-decoration: none;
+  color: #1e293b;
+  min-width: 0;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+#joinPage .join-next a:hover {
+  border-color: var(--primary-sky, #12A0D7);
+  background: #eef8fd;
+  box-shadow: 0 4px 12px rgba(18, 160, 215, .10);
+}
+#joinPage .join-next .join-next-info {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#joinPage .join-next .d {
+  font-weight: 800;
+  font-size: .96rem;
+  color: var(--dark-navy, #003c82);
+  line-height: 1.3;
+}
+#joinPage .join-next .m {
+  font-size: .85rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+#joinPage .join-next .go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #bae6fd;
+  font-size: .82rem;
+  font-weight: 800;
+  color: var(--primary-sky, #12A0D7);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+#joinPage .join-next a:hover .go {
+  background: var(--primary-sky, #12A0D7);
+  border-color: var(--primary-sky, #12A0D7);
+  color: #fff;
+}
+#joinPage .join-sk {
+  display: none;
+}
+.js #joinPage .join-sk {
+  display: block;
+  height: 62px;
   border-radius: 12px;
   background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
   background-size: 200% 100%;
@@ -90,52 +321,426 @@
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
-.join-h3 { font-size: 1.02rem; color: var(--dark-navy, #003c82); margin: 18px 0 6px; }
-.join-links { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.join-list a { color: var(--dark-navy, #003c82); font-weight: 700; }
-.join-list li small { color: #64748b; font-weight: 600; }
-.join-note { margin: 8px 0 0; color: #64748b; font-size: .88rem; line-height: 1.55; }
-.join-after { margin: 14px 0 0; color: #475569; font-size: .9rem; }
-.join-after i { color: var(--primary-sky, #12A0D7); margin-right: 6px; }
-.join-empty { color: #475569; font-size: .95rem; margin: 0 0 16px; }
-.join-costs { width: 100%; border-collapse: collapse; font-size: .95rem; }
-.join-costs th, .join-costs td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-.join-costs th { color: #1e293b; font-weight: 700; width: 45%; }
-.join-costs td { color: #0f172a; font-weight: 800; }
-.join-costs td small { display: block; font-weight: 500; color: #64748b; margin-top: 2px; }
-.join-list { margin: 0; padding-left: 1.2em; color: #334155; line-height: 1.9; }
-.join-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.join-who > div { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; }
-.join-who h3 { font-size: 1.02rem; color: var(--dark-navy, #003c82); margin: 0 0 6px; }
-.join-who p { margin: 0 0 8px; color: #475569; font-size: .92rem; line-height: 1.6; }
-.join-faq a { display: block; padding: 12px 0; border-bottom: 1px solid #e2e8f0; color: #1e293b; text-decoration: none; font-weight: 700; }
-.join-faq a:last-child { border-bottom: 0; padding-bottom: 0; }
-.join-faq a i { color: var(--primary-sky, #12A0D7); margin-right: 8px; }
-.join-band { background: linear-gradient(135deg, #00224a, #003c82); color: #fff; border-radius: 16px; padding: 28px 22px; text-align: center; }
-.join-band h2 { font-size: 1.3rem; margin: 0 0 6px; color: #fff; }
-.join-band p { margin: 0 0 16px; color: #cbd5e1; }
-@media (max-width: 600px) {
-  .join-facts { margin-top: -26px; grid-template-columns: 1fr 1fr; gap: 8px; }   /* 2x2: "prossime prove" e il pulsante restano vicini all'inizio */
-  .join-fact { padding: 10px 11px; } .join-fact i { font-size: 1rem; } .join-fact b { margin-top: 4px; font-size: .72rem; } .join-fact span { font-size: .86rem; line-height: 1.4; }
-  .join-block { padding: 20px 16px; } .join-costs th { width: 50%; }
+#joinPage .join-after {
+  margin: 14px 0 0;
+  color: #475569;
+  font-size: .88rem;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+#joinPage .join-after i {
+  color: var(--primary-sky, #12A0D7);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+#joinPage .join-empty {
+  color: #475569;
+  font-size: .92rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* --- Griglia info squadra & chi cerchiamo --- */
+#joinPage .join-who {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+#joinPage .join-who > div {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+#joinPage .join-who h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--dark-navy, #003c82);
+  margin: 0 0 8px;
+  line-height: 1.35;
+}
+#joinPage .join-who h3 i {
+  color: var(--primary-sky, #12A0D7);
+  flex-shrink: 0;
+  font-size: .92rem;
+}
+#joinPage .join-who p {
+  margin: 0;
+  color: #475569;
+  font-size: .92rem;
+  line-height: 1.65;
+}
+#joinPage .join-who .join-sub {
+  margin-top: auto;
+  padding-top: 12px;
+  align-self: flex-start;
+}
+
+/* --- Campionati, campi & liste --- */
+#joinPage .join-h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--dark-navy, #003c82);
+  margin: 20px 0 10px;
+  line-height: 1.35;
+}
+#joinPage .join-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  color: #334155;
+  line-height: 1.5;
+}
+#joinPage .join-list li {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid var(--primary-sky, #12A0D7);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 600;
+  font-size: .92rem;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+}
+#joinPage .join-list li small {
+  color: #64748b;
+  font-weight: 600;
+}
+#joinPage .join-list a {
+  color: var(--dark-navy, #003c82);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#joinPage .join-list a:hover {
+  color: var(--primary-sky, #12A0D7);
+  text-decoration: underline;
+}
+#joinPage .join-list a i {
+  font-size: .72rem;
+  opacity: .75;
+  margin-left: 2px;
+}
+#joinPage .join-note[hidden] {
+  display: none !important;
+}
+#joinPage .join-note {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-left: 3px solid #94a3b8;
+  border-radius: 0 10px 10px 0;
+  color: #475569;
+  font-size: .86rem;
+  line-height: 1.6;
+}
+#joinPage .join-links {
+  margin: 14px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+#joinPage .join-where-note {
+  margin-top: 12px;
+}
+
+/* --- Flusso a 3 step (allineato a #join .steps di index.html, zero overlap badge) --- */
+#flow .steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 20px;
+  margin-top: 30px;
+  align-items: stretch;
+}
+#flow .step {
+  position: relative;
+  min-width: 0;
+  padding: 36px 20px 22px;
+  overflow-wrap: break-word;
+}
+#flow .step h3 {
+  margin: 0 0 8px;
+  line-height: 1.35;
+}
+#flow .step p {
+  margin: 0;
+  line-height: 1.65;
+}
+
+/* --- Tabella costi --- */
+#joinPage .join-costs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .94rem;
+}
+#joinPage .join-costs th,
+#joinPage .join-costs td {
+  text-align: left;
+  padding: 14px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+#joinPage .join-costs tr:last-child th,
+#joinPage .join-costs tr:last-child td {
+  border-bottom: 0;
+}
+#joinPage .join-costs th {
+  color: #1e293b;
+  font-weight: 700;
+  width: 44%;
+  padding-left: 0;
+}
+#joinPage .join-costs td {
+  color: #0f172a;
+  font-weight: 800;
+  padding-right: 0;
+}
+#joinPage .join-costs td small {
+  display: block;
+  font-weight: 500;
+  color: #64748b;
+  font-size: .84rem;
+  margin-top: 3px;
+  line-height: 1.45;
+}
+
+/* --- Cosa portare (griglia pulita con icone allineate) --- */
+#joinPage .join-bring-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#joinPage .join-bring-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: .92rem;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+#joinPage .join-bring-list li i {
+  color: var(--primary-sky, #12A0D7);
+  flex-shrink: 0;
+  font-size: .98rem;
+}
+
+/* --- FAQ (flex allineato per evitare wrap sotto l'icona) --- */
+#joinPage .join-faq a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 10px;
+  margin: 0 -10px;
+  border-bottom: 1px solid #f1f5f9;
+  border-radius: 10px;
+  color: #1e293b;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: .94rem;
+  line-height: 1.45;
+  transition: background .15s ease, color .15s ease;
+}
+#joinPage .join-faq a:hover {
+  background: #f8fafc;
+  color: var(--dark-navy, #003c82);
+}
+#joinPage .join-faq a:last-child {
+  border-bottom: 0;
+}
+#joinPage .join-faq a i {
+  color: var(--primary-sky, #12A0D7);
+  flex-shrink: 0;
+  font-size: .82rem;
+}
+#joinPage .join-faq a span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* --- CTA finale (stesso dark navy #0A1E36 + bordo #12A0D7 di index.html) --- */
+#joinPage .join-band {
+  background: linear-gradient(135deg, #0A1E36 0%, #003c82 100%);
+  border: 1.5px solid #12A0D7;
+  box-shadow: 0 10px 28px rgba(10, 30, 54, .20);
+  color: #fff;
+  border-radius: 16px;
+  padding: 32px 24px;
+  text-align: center;
+}
+#joinPage .join-band h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin: 0 0 8px;
+  color: #fff;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+#joinPage .join-band p {
+  margin: 0 auto 20px;
+  max-width: 520px;
+  color: rgba(255, 255, 255, .86);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+/* --- Responsive --- */
+@media (max-width: 900px) {
+  #joinPage .join-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@media (max-width: 768px) {
+  #flow .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  #joinPage .join-who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #joinPage .join-bring-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  #joinHero {
+    padding: 42px 16px 52px;
+  }
+  #joinPage .join-facts {
+    margin-top: -26px;
+    gap: 10px;
+  }
+  #joinPage .join-fact {
+    padding: 13px 12px;
+    border-radius: 14px;
+  }
+  #joinPage .join-fact-icon {
+    width: 32px;
+    height: 32px;
+    font-size: .9rem;
+  }
+  #joinPage .join-fact b {
+    font-size: .72rem;
+  }
+  #joinPage .join-fact span:not(.join-fact-icon) {
+    font-size: .84rem;
+    line-height: 1.4;
+  }
+  #joinPage .join-block {
+    padding: 20px 16px;
+  }
+  #joinPage .join-block h2 {
+    font-size: 1.15rem;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+  }
+  #joinPage .join-costs,
+  #joinPage .join-costs tbody,
+  #joinPage .join-costs tr,
+  #joinPage .join-costs th,
+  #joinPage .join-costs td {
+    display: block;
+    width: 100%;
+  }
+  #joinPage .join-costs tr {
+    padding: 12px 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  #joinPage .join-costs tr:first-child {
+    padding-top: 2px;
+  }
+  #joinPage .join-costs tr:last-child {
+    border-bottom: 0;
+    padding-bottom: 2px;
+  }
+  #joinPage .join-costs th,
+  #joinPage .join-costs td {
+    border-bottom: 0;
+    padding: 0;
+  }
+  #joinPage .join-costs th {
+    font-size: .84rem;
+    color: #475569;
+    margin-bottom: 4px;
+  }
+  #joinPage .join-costs td {
+    font-size: .96rem;
+  }
+  #joinPage .join-cta {
+    width: 100%;
+    padding: 13px 20px;
+  }
+  #joinPage .join-band {
+    padding: 26px 18px;
+  }
+}
+@media (max-width: 420px) {
+  #joinPage .join-next a {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  #joinPage .join-next .go {
+    align-self: flex-start;
+  }
 }
 </style>
 </head>
 <body>
 <script>YC.mountHeader('join')</script>
 
-<section class="page-hero"><div class="container">
+<section class="page-hero" id="joinHero"><div class="container">
   <h1><i class="fas fa-user-plus"></i> <span data-i18n="j.title">入団・体験のご案内</span></h1>
   <p data-i18n="j.intro">横浜で、本気でサッカーを楽しみたい経験者を募集しています。まずは体験参加から。</p>
 </div></section>
 
-<main class="section" style="padding-top:0"><div class="container"><div class="join-wrap">
+<main class="section join-main" id="joinPage"><div class="container"><div class="join-wrap">
 
   <div class="join-facts">
-    <div class="join-fact"><i class="fas fa-user-check"></i><b data-i18n="j.f_who_h">対象</b><span data-i18n="j.f_who">18〜40歳のサッカー経験者（ブランクがあっても歓迎）</span></div>
-    <div class="join-fact"><i class="fas fa-calendar-alt"></i><b data-i18n="j.f_when_h">活動</b><span data-i18n="j.f_when">主に日曜日（土曜日もあり）・横浜市内のグラウンド</span></div>
-    <div class="join-fact"><i class="fas fa-redo"></i><b data-i18n="j.f_freq_h">参加の目安</b><span data-i18n="j.f_freq">月2回以上</span></div>
-    <div class="join-fact"><i class="fas fa-futbol"></i><b data-i18n="j.f_trial_h">体験</b><span data-i18n="j.f_trial">入団前に3回（1回500円）</span></div>
+    <div class="join-fact">
+      <span class="join-fact-icon" aria-hidden="true"><i class="fas fa-user-check"></i></span>
+      <b data-i18n="j.f_who_h">対象</b>
+      <span data-i18n="j.f_who">18〜40歳のサッカー経験者（ブランクがあっても歓迎）</span>
+    </div>
+    <div class="join-fact">
+      <span class="join-fact-icon" aria-hidden="true"><i class="fas fa-calendar-alt"></i></span>
+      <b data-i18n="j.f_when_h">活動</b>
+      <span data-i18n="j.f_when">主に日曜日（土曜日もあり）・横浜市内のグラウンド</span>
+    </div>
+    <div class="join-fact">
+      <span class="join-fact-icon" aria-hidden="true"><i class="fas fa-redo"></i></span>
+      <b data-i18n="j.f_freq_h">参加の目安</b>
+      <span data-i18n="j.f_freq">月2回以上</span>
+    </div>
+    <div class="join-fact">
+      <span class="join-fact-icon" aria-hidden="true"><i class="fas fa-futbol"></i></span>
+      <b data-i18n="j.f_trial_h">体験</b>
+      <span data-i18n="j.f_trial">入団前に3回（1回500円）</span>
+    </div>
   </div>
 
   <section class="join-block" id="next">
@@ -145,14 +750,20 @@
       <noscript><p class="join-empty">現在の日程は JavaScript を有効にしてご確認いただくか、お問い合わせフォームからご連絡ください。</p></noscript>
     </div>
     <a href="contact.html?type=trial#training" class="join-cta"><i class="fas fa-paper-plane"></i> <span data-i18n="j.cta">体験日を選んで申し込む</span></a>
-    <p class="join-after"><i class="fas fa-envelope-open-text"></i> <span data-i18n="j.after">申し込みのあと、通常24〜48時間以内に担当者からご連絡します。</span></p>
+    <p class="join-after"><i class="fas fa-envelope-open-text" aria-hidden="true"></i> <span data-i18n="j.after">申し込みのあと、通常24〜48時間以内に担当者からご連絡します。</span></p>
   </section>
 
   <section class="join-block" id="team">
     <h2><i class="fas fa-shield-alt"></i> <span data-i18n="j.team_h">どんなチーム？</span></h2>
     <div class="join-who">
-      <div><h3 data-i18n="j.t_style_h">スタイルと熱量</h3><p data-i18n="j.t_style">組織的なイタリアンフットボールが目標です。楽しむだけでなく、真剣に勝利を目指しています。</p></div>
-      <div><h3 data-i18n="j.t_level_h">レベルと経験</h3><p data-i18n="j.t_level">サッカー経験者のチームです。ブランクがある人も多く歓迎していますが、完全な初心者の募集はしていません。</p></div>
+      <div>
+        <h3><i class="fas fa-chess" aria-hidden="true"></i> <span data-i18n="j.t_style_h">スタイルと熱量</span></h3>
+        <p data-i18n="j.t_style">組織的なイタリアンフットボールが目標です。楽しむだけでなく、真剣に勝利を目指しています。</p>
+      </div>
+      <div>
+        <h3><i class="fas fa-futbol" aria-hidden="true"></i> <span data-i18n="j.t_level_h">レベルと経験</span></h3>
+        <p data-i18n="j.t_level">サッカー経験者のチームです。ブランクがある人も多く歓迎していますが、完全な初心者の募集はしていません。</p>
+      </div>
     </div>
     <h3 class="join-h3" id="leaguesTitle" data-i18n="j.t_league_h_2027">参戦予定のリーグ（2027シーズン）</h3>
     <ul class="join-list" id="leagues">
@@ -160,18 +771,21 @@
       <li><span data-i18n="j.t_league_yokohama">横浜市社会人サッカーリーグ 3部</span> <small>(<span data-i18n="j.t_season_2027">2027シーズン</span>)</small></li>
     </ul>
     <p class="join-note" id="leaguesNote" data-i18n="j.t_league_note_2026">※2026年は公式リーグ戦には参加せず、練習試合・カップ戦を中心に活動しています。2027シーズンより上記2リーグに参戦予定です。</p>
-    <p class="join-links"><a href="matches.html" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.t_matches">試合日程・結果を見る</span></a> <a href="about.html" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.t_about">クラブ紹介を見る</span></a></p>
+    <p class="join-links">
+      <a href="matches.html" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.t_matches">試合日程・結果を見る</span></a>
+      <a href="about.html" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.t_about">クラブ紹介を見る</span></a>
+    </p>
   </section>
 
   <section class="join-block" id="where">
     <h2><i class="fas fa-map-marker-alt"></i> <span data-i18n="j.where_h">主な練習場所</span></h2>
     <ul class="join-list" id="venues"><li data-i18n="j.where_fallback">横浜市内のグラウンド（日程ごとにご案内します）</li></ul>
-    <p class="join-empty" style="margin:10px 0 0" data-i18n="j.where_note">練習の場所は日程によって変わることがあります。試合は横浜市内・神奈川県内の各会場で行います。</p>
+    <p class="join-empty join-where-note" data-i18n="j.where_note">練習の場所は日程によって変わることがあります。試合は横浜市内・神奈川県内の各会場で行います。</p>
   </section>
 
   <section class="join-block" id="flow">
     <h2><i class="fas fa-route"></i> <span data-i18n="j.flow_h">体験から入団までの流れ</span></h2>
-    <div class="steps" style="margin-top:22px">
+    <div class="steps">
       <div class="step"><h3 data-i18n="j.s1_h">日程を選んで申し込む</h3><p data-i18n="j.s1_d">練習カレンダーから希望日を1〜3つ選び、フォームから申し込みます。都合の合う日がなければ、メッセージ欄に希望を書いてください。</p></div>
       <div class="step"><h3 data-i18n="j.s2_h">3回体験する</h3><p data-i18n="j.s2_d">入団前に3回の体験参加をお願いしています（1回500円）。チームの雰囲気やレベルを確かめてください。</p></div>
       <div class="step"><h3 data-i18n="j.s3_h">チームの一員に</h3><p data-i18n="j.s3_d">正式に加入したら、月会費とユニフォームのご用意をお願いします。参加は月2回以上が目安です。</p></div>
@@ -190,31 +804,37 @@
 
   <section class="join-block" id="bring">
     <h2><i class="fas fa-shopping-bag"></i> <span data-i18n="j.bring_h">体験の日に持ってくるもの</span></h2>
-    <ul class="join-list">
-      <li data-i18n="j.b1">動きやすいサッカーウェア</li>
-      <li data-i18n="j.b2">サッカーシューズ（またはトレーニングシューズ）</li>
-      <li data-i18n="j.b3">すね当て（シンガード）</li>
-      <li data-i18n="j.b4">飲み物</li>
-      <li data-i18n="j.b5">体験参加費 500円</li>
+    <ul class="join-bring-list">
+      <li><i class="fas fa-check-circle" aria-hidden="true"></i><span data-i18n="j.b1">動きやすいサッカーウェア</span></li>
+      <li><i class="fas fa-check-circle" aria-hidden="true"></i><span data-i18n="j.b2">サッカーシューズ（またはトレーニングシューズ）</span></li>
+      <li><i class="fas fa-check-circle" aria-hidden="true"></i><span data-i18n="j.b3">すね当て（シンガード）</span></li>
+      <li><i class="fas fa-check-circle" aria-hidden="true"></i><span data-i18n="j.b4">飲み物</span></li>
+      <li><i class="fas fa-check-circle" aria-hidden="true"></i><span data-i18n="j.b5">体験参加費 500円</span></li>
     </ul>
   </section>
 
   <section class="join-block" id="who">
     <h2><i class="fas fa-users"></i> <span data-i18n="j.who_h">募集している人</span></h2>
     <div class="join-who">
-      <div><h3 data-i18n="j.w_player_h">選手</h3><p data-i18n="j.w_player">18〜40歳で、サッカー経験のある方。ブランクがあっても大歓迎です（完全な未経験者の募集はしていません）。</p>
-        <a href="contact.html?type=trial#training" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.w_player_cta">体験を申し込む</span></a></div>
-      <div><h3 data-i18n="j.w_staff_h">スタッフ</h3><p data-i18n="j.w_staff">チームマネージャー、マッチアナリスト、フィジカル・GKコーチなど、チームを支えてくれる方も募集しています。</p>
-        <a href="contact.html?type=staff" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.w_staff_cta">スタッフに応募する</span></a></div>
+      <div>
+        <h3><i class="fas fa-running" aria-hidden="true"></i> <span data-i18n="j.w_player_h">選手</span></h3>
+        <p data-i18n="j.w_player">18〜40歳で、サッカー経験のある方。ブランクがあっても大歓迎です（完全な未経験者の募集はしていません）。</p>
+        <a href="contact.html?type=trial#training" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.w_player_cta">体験を申し込む</span></a>
+      </div>
+      <div>
+        <h3><i class="fas fa-clipboard-list" aria-hidden="true"></i> <span data-i18n="j.w_staff_h">スタッフ</span></h3>
+        <p data-i18n="j.w_staff">チームマネージャー、マッチアナリスト、フィジカル・GKコーチなど、チームを支えてくれる方も募集しています。</p>
+        <a href="contact.html?type=staff" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.w_staff_cta">スタッフに応募する</span></a>
+      </div>
     </div>
   </section>
 
   <section class="join-block join-faq" id="faq">
     <h2><i class="fas fa-question-circle"></i> <span data-i18n="j.faq_h">よくある質問</span></h2>
-    <a href="faq.html#cat-join"><i class="fas fa-chevron-right"></i><span data-i18n="j.q1">初心者やブランクがある人でも参加できますか？</span></a>
-    <a href="faq.html#cat-join"><i class="fas fa-chevron-right"></i><span data-i18n="j.q2">仕事などの都合で毎週参加できなくても大丈夫ですか？</span></a>
-    <a href="faq.html#cat-schedule"><i class="fas fa-chevron-right"></i><span data-i18n="j.q3">雨の日は活動しますか？</span></a>
-    <a href="faq.html#cat-fees"><i class="fas fa-chevron-right"></i><span data-i18n="j.q4">費用やユニフォームについて詳しく知りたい</span></a>
+    <a href="faq.html#cat-join"><i class="fas fa-chevron-right" aria-hidden="true"></i><span data-i18n="j.q1">初心者やブランクがある人でも参加できますか？</span></a>
+    <a href="faq.html#cat-join"><i class="fas fa-chevron-right" aria-hidden="true"></i><span data-i18n="j.q2">仕事などの都合で毎週参加できなくても大丈夫ですか？</span></a>
+    <a href="faq.html#cat-schedule"><i class="fas fa-chevron-right" aria-hidden="true"></i><span data-i18n="j.q3">雨の日は活動しますか？</span></a>
+    <a href="faq.html#cat-fees"><i class="fas fa-chevron-right" aria-hidden="true"></i><span data-i18n="j.q4">費用やユニフォームについて詳しく知りたい</span></a>
   </section>
 
   <div class="join-band">
@@ -514,7 +1134,7 @@ YC.boot({ title: { ja: '入団・体験のご案内 | Join Us | Yokohama Calcio'
       const timeStr = s.start ? s.start + (s.end ? '–' + s.end : '') : (s.time || '');
       const dateStr = (YC.data && typeof YC.data.fmtDate === 'function') ? YC.data.fmtDate(s.date, lang) : (s.date || '');
       const qs = s.date ? `?type=trial&date=${encodeURIComponent(s.date)}#training` : '?type=trial#training';
-      return `<a href="contact.html${qs}"><span><span class="d">${esc(dateStr)}</span> <span class="m">${esc(timeStr)}${loc.name ? ' · ' + esc(loc.name) : ''}${s.meet_time ? ' · ' + esc(t('j.next_meet')) + ' ' + esc(s.meet_time) : ''}</span></span><span class="go">${esc(t('j.next_go'))} <i class="fas fa-arrow-right"></i></span></a>`;
+      return `<a href="contact.html${qs}"><span class="join-next-info"><span class="d">${esc(dateStr)}</span><span class="m">${esc(timeStr)}${loc.name ? ' · ' + esc(loc.name) : ''}${s.meet_time ? ' · ' + esc(t('j.next_meet')) + ' ' + esc(s.meet_time) : ''}</span></span><span class="go">${esc(t('j.next_go'))} <i class="fas fa-arrow-right"></i></span></a>`;
     }).join('');
   }
 
@@ -558,7 +1178,7 @@ YC.boot({ title: { ja: '入団・体験のご案内 | Join Us | Yokohama Calcio'
         const info = resolveLoc(v.sample, lang);
         const mapUrl = v.url || info.url;
         if (!info.name) return '';
-        return `<li>${esc(info.name)}${mapUrl ? ` · <a href="${esc(safeUrl(mapUrl))}" target="_blank" rel="noopener noreferrer">${esc(t('j.where_map'))} <i class="fas fa-external-link-alt" style="font-size:.7rem"></i></a>` : ''}</li>`;
+        return `<li>${esc(info.name)}${mapUrl ? ` · <a href="${esc(safeUrl(mapUrl))}" target="_blank" rel="noopener noreferrer">${esc(t('j.where_map'))} <i class="fas fa-external-link-alt"></i></a>` : ''}</li>`;
       }).filter(Boolean).join('');
     }
   }
