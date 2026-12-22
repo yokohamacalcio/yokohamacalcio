@@ -64,7 +64,9 @@
   box-sizing: border-box;
 }
 #joinHero {
-  padding: 56px 20px 64px;
+  position: relative;
+  z-index: 1;
+  padding: 48px 20px;
   text-align: center;
 }
 #joinHero h1 {
@@ -85,8 +87,9 @@
 
 #joinPage.join-main {
   position: relative;
+  z-index: 1;
   overflow-x: clip;
-  padding-top: 0;
+  padding-top: 24px;
 }
 #joinPage .join-wrap {
   max-width: 960px;
@@ -96,14 +99,14 @@
   gap: 20px;
 }
 
-/* --- Quick Facts (4 col desktop, 2x2 tablet/mobile, zero orfani) --- */
+/* --- Quick Facts (4 col desktop, 2x2 tablet/mobile, nessuna sovrapposizione con #joinHero) --- */
 #joinPage .join-facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin: -34px 0 6px;
+  margin: 0;
   position: relative;
-  z-index: 2;
+  z-index: auto;
   align-items: stretch;
 }
 #joinPage .join-fact {
@@ -152,6 +155,7 @@
   font-size: .92rem;
   line-height: 1.45;
   overflow-wrap: break-word;
+  line-break: strict;
 }
 
 /* --- Card/Sezioni principali --- */
@@ -629,14 +633,17 @@
 }
 @media (max-width: 540px) {
   #joinHero {
-    padding: 42px 16px 52px;
+    padding: 36px 16px;
+  }
+  #joinPage.join-main {
+    padding-top: 18px;
   }
   #joinPage .join-facts {
-    margin-top: -26px;
+    margin-top: 0;
     gap: 10px;
   }
   #joinPage .join-fact {
-    padding: 13px 12px;
+    padding: 12px 11px;
     border-radius: 14px;
   }
   #joinPage .join-fact-icon {
@@ -648,8 +655,9 @@
     font-size: .72rem;
   }
   #joinPage .join-fact span:not(.join-fact-icon) {
-    font-size: .84rem;
-    line-height: 1.4;
+    font-size: .82rem;
+    line-height: 1.42;
+    line-break: strict;
   }
   #joinPage .join-block {
     padding: 20px 16px;
