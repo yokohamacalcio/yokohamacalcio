@@ -1517,10 +1517,45 @@
 
 /* --- Responsive --- */
 @media (max-width: 900px) {
-  #about .about-grid,
-  #results .match-center-swipe-track,
-  #results .match-center-swipe-track:has(> :only-child) {
+  #about .about-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  #results .match-center-swipe-track {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 4px 4px 12px;
+  }
+  #results .match-center-swipe-track::-webkit-scrollbar {
+    display: none;
+  }
+  #results .match-center-swipe-track > .match-past-box,
+  #results .match-center-swipe-track > .next-match-hero {
+    flex: 0 0 82vw;
+    width: 82vw;
+    max-width: 420px;
+    min-width: 0;
+    min-height: 0;
+    scroll-snap-align: start;
+  }
+  #results .match-center-swipe-track:has(> :only-child) {
+    display: flex;
+    justify-content: center;
+    overflow-x: visible;
+    padding: 4px 0 12px;
+  }
+  #results .match-center-swipe-track:has(> :only-child) > .match-past-box,
+  #results .match-center-swipe-track:has(> :only-child) > .next-match-hero {
+    flex: 0 1 100%;
+    width: 100%;
+    max-width: 520px;
   }
 }
 @media (max-width: 768px) {
