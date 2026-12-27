@@ -307,15 +307,7 @@ function toValidAge(v) {
 }
 
 const stat = p => S[p.id] || {};
-const ageOf = p => {
-  const apiAge = toValidAge(AGES[p.id]);
-  if (apiAge !== null) return apiAge;
-  const jsonAge = toValidAge(p.age);
-  if (jsonAge !== null) return jsonAge;
-  return (p.birth_date && YC.data && typeof YC.data.age === 'function')
-    ? toValidAge(YC.data.age(p.birth_date))
-    : null;
-};
+const ageOf = p => toValidAge(AGES[p.id]); // età solo da YC Hub: nessuna data di nascita nel repo pubblico
 
 function sortFn(a, b) {
   const lang = L(), sa = stat(a), sb = stat(b);

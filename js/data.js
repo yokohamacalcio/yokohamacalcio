@@ -111,9 +111,15 @@
     return '';
   }
 
+  const isCancelledHubEvent = ev => !!ev && (ev.status === 'cancelled' || ev.cancelled === true || ev.isCancelled === true || !!ev.cancelledAt || !!ev.cancelled_at);
+
   function buildMergedMatches(baseMatches, appEvents, opponents, locations) {
     const today = YC.todayJST();
-    const list = Array.isArray(baseMatches) ? baseMatches.map(m => Object.assign({}, m)) : [];
+    const list = Array.isArray(baseMatches) ? baseMatches.map(m => {
+      const out = Object.assign({}, m);
+      if (out.date && out.date < today && (!out.status || out.status === 'upcoming')) out.status = 'past';
+      return out;
+    }) : [];
     const byId = new Map();
     const byDateTokens = new Map();
 
@@ -146,6 +152,7 @@
     (appEvents || [])
       .filter(ev => ev && ev.type === 'match' && ev.date)
       .forEach(ev => {
+        const cancelled = isCancelledHubEvent(ev);
         const stripVs = s => String(s || '').replace(/^vs\.?\s+/i, '').trim();
         const t18 = ev.titleI18n || {};
         const oppRaw = stripVs(ev.title);
@@ -172,6 +179,10 @@
           if (hit) existing = hit.match;
         }
 
+        if (cancelled) {
+          if (existing) existing._cancelled = true;
+          return;
+        }
         if (existing) {
           // Arricchisce il match del sito con i dettagli dell'app senza duplicare la card
           if (!existing.meet_time && ev.meetTime) {
@@ -231,12 +242,17 @@
         });
       });
 
-    return list.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    return list.filter(m => !m._cancelled && m.status !== 'cancelled')
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   }
 
   function buildMergedTrainings(baseTrainings, appEvents, locations) {
     const today = YC.todayJST();
-    const list = Array.isArray(baseTrainings) ? baseTrainings.map(tr => Object.assign({}, tr)) : [];
+    const list = Array.isArray(baseTrainings) ? baseTrainings.map(tr => {
+      const out = Object.assign({}, tr);
+      if (out.date && out.date < today && (!out.status || out.status === 'upcoming')) out.status = 'completed';
+      return out;
+    }) : [];
     const byId = new Map();
     const byDateTokens = new Map();
 
@@ -256,6 +272,7 @@
     (appEvents || [])
       .filter(ev => ev && ev.type === 'training' && ev.date)
       .forEach(ev => {
+        const cancelled = isCancelledHubEvent(ev);
         const l18 = ev.locationI18n || {};
         const candidates = [ev.location, ev.title, l18.ja, l18.it, l18.en]
           .map(normKey)
@@ -270,6 +287,10 @@
           if (hit) existing = hit.training;
         }
 
+        if (cancelled) {
+          if (existing) existing._cancelled = true;
+          return;
+        }
         if (existing) {
           if (!existing.meet_time && ev.meetTime) {
             existing.meet_time = ev.meetTime;
@@ -316,7 +337,8 @@
         });
       });
 
-    return list.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    return list.filter(tr => !tr._cancelled && tr.status !== 'cancelled')
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   }
 
   let mergedMatchesPromise = null;

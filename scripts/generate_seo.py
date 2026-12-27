@@ -453,14 +453,6 @@ LEAD_LABEL = {'captain': ('CAPTAIN', ''), 'vice_captain': ('VICE CAPT.', ' vc-fa
 LEAD_TITLE = {'captain': 'Captain', 'vice_captain': 'Vice Captain', 'manager': 'Founder & Manager', 'founder': 'Founder & Manager'}
 
 
-def calculate_age(birth):
-    try:
-        b = datetime.strptime(birth, '%Y-%m-%d').date()
-        t = today_jst()
-        return t.year - b.year - ((t.month, t.day) < (b.month, b.day))
-    except Exception:
-        return '-'
-
 
 def surname_parts(raw):
     parts = (raw or '').strip().split()
@@ -491,7 +483,7 @@ def player_card(p, counts, st):
     lead = LEAD_LABEL.get(p.get('leadership_role'))
     fascia = f'<div class="captain-fascia{lead[1]}">{lead[0]}</div>' if lead else ''
     st = st or {}
-    detail = [f'役割: {p.get("position", "-")}', f'出身地: {p.get("hometown", "-")}', f'年齢: {calculate_age(p.get("birth_date"))} 歳', f'出場: {safe_int(st.get("caps"))}']
+    detail = [f'役割: {p.get("position", "-")}', f'出身地: {p.get("hometown", "-")}', f'出場: {safe_int(st.get("caps"))}']
     detail += ([f'失点: {safe_int(st.get("goals_conceded"))}', f'クリーンシート: {safe_int(st.get("clean_sheets"))}'] if role == 'gk' else [f'得点: {safe_int(st.get("goals"))}', f'アシスト: {safe_int(st.get("assists"))}'])
     rows = ''.join(f'<div class="player-detail-row"><span>{esc(d)}</span></div>' for d in detail)
     jersey_gk = 'jersey-gk' if role == 'gk' else ''
