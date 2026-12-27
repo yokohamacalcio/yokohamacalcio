@@ -28,8 +28,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="site-extras.css">
-<script src="js/common.js"></script>
+<link rel="stylesheet" href="site-extras.css?v=20261228a">
+<script src="js/common.js?v=20261228a"></script>
 <script src="js/data.js"></script>
 <style>
 .league-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:22px; }
@@ -46,7 +46,6 @@
 .stats-table tr.hl td { background:rgba(135,206,235,.25); }
 .stats-table td.left, .stats-table th.left { text-align:left; }
 .empty { text-align:center; color:#94a3b8; padding:22px 8px; font-weight:600; }
-.league-links { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:28px 0 8px; }
 @media (max-width:600px) { .league-match-list li { flex-direction:column; gap:2px; } .league-match-list a { text-align:left; } .stats-table th, .stats-table td { padding:8px 4px; font-size:.76rem; } }
 </style>
 <script type="application/ld+json">
@@ -82,6 +81,7 @@
 </div></section>
 
 <main class="section" style="padding-top:10px"><div class="container" data-league-competition="kanagawa_league" data-league-season="2027">
+  <p class="context-links">神奈川県リーグ3部の<a href="matches.html?competition=kanagawa_league&amp;season=2027">試合日程・結果</a>と<a href="stats.html?competition=kanagawa_league&amp;season=2027">成績・スタッツ</a>、あわせて参戦する<a href="yokohama-league.html">横浜市リーグ3部</a>と<a href="matches.html?competition=yokohama_cup&amp;season=2027">横浜市民大会</a>のページもご覧ください。</p>
   <div class="kpi-strip" id="leagueSummary" aria-live="polite"></div>
 
   <div class="panel"><h3><i class="fas fa-list-ol"></i> <span data-i18n="league.standings">順位表</span></h3>
@@ -103,12 +103,7 @@
       <div id="leagueApps"><p class="empty" data-i18n="league.pending_stats">このリーグの個人スタッツはまだありません。</p></div></div>
   </div>
 
-  <nav class="league-links" aria-label="関連ページ">
-    <a class="google-form-btn btn-w-sm" href="matches.html?competition=kanagawa_league&season=2027"><span data-i18n="league.all_matches">このリーグの全試合</span></a>
-    <a class="google-form-btn btn-w-sm" href="stats.html?competition=kanagawa_league&season=2027"><span data-i18n="league.all_stats">大会別スタッツ</span></a>
-    <a class="google-form-btn btn-w-sm" href="yokohama-league.html">横浜市リーグ3部</a>
-    <a class="google-form-btn btn-w-sm" href="matches.html?competition=yokohama_cup&season=2027"><span data-i18n="league.cup">横浜市民大会の試合</span></a>
-  </nav>
+  
 </div></main>
 
 <script>YC.mountFooter()</script>
