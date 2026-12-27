@@ -1,5 +1,6 @@
-/* js/admin-core.js — nucleo del pannello admin.
-   Legge/scrive TUTTI i JSON del sito con un commit atomico (un solo push = un solo run del workflow).
+/* js/admin-core.js — nucleo del pannello admin editoriale.
+   Rosa/eventi sono in sola lettura: la fonte è YC Hub. I JSON locali restano
+   fallback storico/SEO; gli altri contenuti editoriali si salvano con un commit atomico.
    Espone window.AD per i moduli (admin-matches.js). */
 'use strict';
 (function () {
@@ -38,7 +39,7 @@
       lId: 'ID', lCategory: 'Categoria', lSeason: 'Stagione', lDivision: 'Divisione', lBlock: 'Blocco', lShortJa: 'Sigla JA', lShortIt: 'Sigla IT', lShortEn: 'Sigla EN', lStandings: 'Ha classifica', lColor: 'Colore badge', cFriendly: 'Amichevole', cLeague: 'Campionato', cCup: 'Coppa',
       lDate: 'Data', lType: 'Tipo', lLink: 'Link', lTitleJa: 'Titolo JA', lTitleIt: 'Titolo IT', lTitleEn: 'Titolo EN', lExpires: 'Scade il (opz.)', nInfo: 'Avviso', nTrial: 'Selezioni giocatori', nStaff: 'Selezioni staff', nLeague: 'Campionato', nCup: 'Coppa', nMatch: 'Partite', nNotice: 'Importante',
       lStart: 'Inizio', lEnd: 'Fine', lMeet: 'Ritrovo', lVenue: 'Sede', lUrl: 'Link mappa', lSurfaceTxt: 'Terreno (testo)', lStatus: 'Stato', lTrialOpen: 'Prove aperte', lLocation: 'Campo (opzionale)', lNoteJa: 'Nota JA', lNoteIt: 'Nota IT', lNoteEn: 'Nota EN', stUpcoming: 'In programma', stPast: 'Svolto', stCancelled: 'Annullato', dup7: 'Duplica +7 giorni', thName: 'Nome', thRole: 'Ruolo', thPos: 'Pos.', thTitle: 'Titolo', thLogo: 'Logo', thUsed: 'Usi',
-      jsonFile: 'File', jsonLoad: 'Carica', jsonValidate: 'Valida', jsonSave: 'Salva file', jsonOk: 'JSON valido', recalcTitle: 'Ricalcola stats e presenze', recalcBtn: 'Ricalcola stats.json e caps', backup: 'Backup / Ripristino', exportBtn: 'Esporta backup', importBtn: 'Importa backup', jsonWarn: 'Attenzione: modifica diretta del file. Usa il formato corretto.' },
+      jsonFile: 'File', jsonLoad: 'Carica', jsonValidate: 'Valida', jsonSave: 'Salva file', jsonOk: 'JSON valido', recalcTitle: 'Ricalcola stats e presenze', recalcBtn: 'Ricalcola stats.json e caps', backup: 'Backup / Ripristino', exportBtn: 'Esporta backup', importBtn: 'Importa backup', jsonWarn: 'Attenzione: modifica diretta del file. Usa il formato corretto.', appSourceTitle: 'Fonte unica: YC Hub', appSourceBody: 'Rosa, eventi e statistiche si modificano nell’app. Qui vedi solo la cache storica di fallback/SEO: editor e salvataggio JSON sono disabilitati per non creare doppioni.', appSourceBlocked: 'Dato gestito da YC Hub: modifica nell’app, non nel fallback del sito.', matchSourceBody: 'Calendario, risultati e statistiche pubbliche arrivano da YC Hub. Questo editor aggiorna solo dettagli editoriali e cache fallback/SEO: non sostituisce i campi già forniti dall’app.', recalcFallback: 'Aggiorna solo la cache fallback/SEO dai JSON locali; le statistiche pubbliche arrivano da YC Hub.' },
     ja: { idTaken: 'ID「{k}」は既に使われています。別のIDにしてください。', renameCascade: '「{a}」を「{b}」に変更すると、{n}件の参照（試合・練習）も更新されます。続けますか？', exists: '「{k}」は既に存在します。上書きしますか？', loginSub: 'アクセスするには GitHub Token (PAT) を入力してください。', loginBtn: 'ログイン', authenticated: '認証済み', logout: 'ログアウト', reset: 'リセット', save: 'GitHub に保存', cancel: 'キャンセル', search: '検索…', actions: '操作', yes: 'はい', no: 'いいえ', saving: '保存中…', saved: '保存しました', none: 'なし', confirmDelete: '削除しますか:', usedBy: '{n}件で使用中です。それでも削除しますか？', stale: '{f} は読込後にGitHub上で変更されています。上書きしますか？', readOnly: 'このトークンには書き込み権限がありません。', unsavedTitle: '未保存の変更', unsavedMsg: '未保存の変更があります。タブを切り替えますか？', draftFound: '未保存の下書きがあります。', draftRestore: '復元', draftDiscard: '破棄',
       tMatches: '1. 試合', tPlayers: '2. 選手', tOpponents: '3. 対戦相手', tLocations: '4. 会場', tCompetitions: '5. 大会', tNews: '6. ニュース', tTrainings: '7. 練習', tLine: '9. LINE文', tJson: '10. JSON・ツール',
       hPlayers: '選手・スタッフ', hOpponents: '対戦相手', hLocations: '会場', hCompetitions: '大会・リーグ', hNews: 'ニュース（トップ帯）', hTrainings: '練習日程', list: '一覧',
@@ -48,7 +49,7 @@
       lId: 'ID', lCategory: 'カテゴリ', lSeason: 'シーズン', lDivision: '部', lBlock: 'ブロック', lShortJa: '略称 JA', lShortIt: '略称 IT', lShortEn: '略称 EN', lStandings: '順位表あり', lColor: 'バッジ色', cFriendly: '練習試合', cLeague: 'リーグ戦', cCup: 'カップ戦',
       lDate: '日付', lType: '種別', lLink: 'リンク', lTitleJa: 'タイトル JA', lTitleIt: 'タイトル IT', lTitleEn: 'タイトル EN', lExpires: '掲載終了日 (任意)', nInfo: 'お知らせ', nTrial: '選手募集', nStaff: 'スタッフ募集', nLeague: 'リーグ', nCup: 'カップ', nMatch: '試合情報', nNotice: '重要',
       lStart: '開始', lEnd: '終了', lMeet: '集合', lVenue: '場所', lUrl: '地図リンク', lSurfaceTxt: '路面', lStatus: '状態', lTrialOpen: '体験受付中', lLocation: '会場 (任意)', lNoteJa: '備考 JA', lNoteIt: '備考 IT', lNoteEn: '備考 EN', stUpcoming: '予定', stPast: '終了', stCancelled: '中止', dup7: '+7日で複製', thName: '氏名', thRole: '役割', thPos: 'Pos', thTitle: 'タイトル', thLogo: 'ロゴ', thUsed: '使用',
-      jsonFile: 'ファイル', jsonLoad: '読込', jsonValidate: '検証', jsonSave: '保存', jsonOk: 'JSON は正常です', recalcTitle: 'スタッツ・出場数の再計算', recalcBtn: 'stats.json と caps を再計算', backup: 'バックアップ・復元', exportBtn: 'バックアップを出力', importBtn: 'バックアップを読込', jsonWarn: '注意: ファイルを直接編集します。形式に注意してください。' },
+      jsonFile: 'ファイル', jsonLoad: '読込', jsonValidate: '検証', jsonSave: '保存', jsonOk: 'JSON は正常です', recalcTitle: 'スタッツ・出場数の再計算', recalcBtn: 'stats.json と caps を再計算', backup: 'バックアップ・復元', exportBtn: 'バックアップを出力', importBtn: 'バックアップを読込', jsonWarn: '注意: ファイルを直接編集します。形式に注意してください。', appSourceTitle: '情報源は YC Hub です', appSourceBody: '選手・イベント・スタッツはアプリで編集してください。ここはフォールバック/SEO用の履歴キャッシュで、二重管理を防ぐため編集とJSON保存は無効です。', appSourceBlocked: 'YC Hub が管理するデータです。サイトのフォールバックではなくアプリで編集してください。', matchSourceBody: '公開される日程・結果・スタッツは YC Hub から取得します。この編集画面は編集用詳細とフォールバック/SEOキャッシュだけを更新し、アプリの値を置き換えません。', recalcFallback: 'ローカルJSONからフォールバック/SEOキャッシュだけを更新します。公開スタッツは YC Hub が情報源です。' },
     en: { idTaken: 'The ID "{k}" is already in use: choose another one.', renameCascade: 'Renaming "{a}" to "{b}" also updates {n} references (matches/trainings). Continue?', exists: '"{k}" already exists. Overwrite?', loginSub: 'Enter your GitHub Personal Access Token (PAT).', loginBtn: 'Login', authenticated: 'Authenticated', logout: 'Logout', reset: 'Reset', save: 'Save to GitHub', cancel: 'Cancel', search: 'Search…', actions: 'Actions', yes: 'Yes', no: 'No', saving: 'Saving…', saved: 'Saved', none: 'None', confirmDelete: 'Delete', usedBy: 'Used in {n} records. Delete anyway?', stale: '{f} changed on GitHub since it was loaded (another editor?). Overwrite?', readOnly: 'This token has no write permission on the repository.', unsavedTitle: 'Unsaved changes', unsavedMsg: 'You have unsaved changes. Switch tab?', draftFound: 'Unsaved draft found.', draftRestore: 'Restore', draftDiscard: 'Discard',
       tMatches: '1. Matches', tPlayers: '2. Squad', tOpponents: '3. Opponents', tLocations: '4. Venues', tCompetitions: '5. Competitions', tNews: '6. News', tTrainings: '7. Trainings', tLine: '9. LINE text', tJson: '10. JSON / Tools',
       hPlayers: 'Player / Staff', hOpponents: 'Opponent', hLocations: 'Venue', hCompetitions: 'Competition', hNews: 'News (home ticker)', hTrainings: 'Training session', list: 'List',
@@ -58,7 +59,7 @@
       lId: 'ID', lCategory: 'Category', lSeason: 'Season', lDivision: 'Division', lBlock: 'Block', lShortJa: 'Short JA', lShortIt: 'Short IT', lShortEn: 'Short EN', lStandings: 'Has standings', lColor: 'Badge colour', cFriendly: 'Friendly', cLeague: 'League', cCup: 'Cup',
       lDate: 'Date', lType: 'Type', lLink: 'Link', lTitleJa: 'Title JA', lTitleIt: 'Title IT', lTitleEn: 'Title EN', lExpires: 'Expires (opt.)', nInfo: 'Notice', nTrial: 'Player recruitment', nStaff: 'Staff recruitment', nLeague: 'League', nCup: 'Cup', nMatch: 'Matches', nNotice: 'Important',
       lStart: 'Start', lEnd: 'End', lMeet: 'Meet-up', lVenue: 'Venue', lUrl: 'Map link', lSurfaceTxt: 'Surface (text)', lStatus: 'Status', lTrialOpen: 'Trials open', lLocation: 'Venue (optional)', lNoteJa: 'Note JA', lNoteIt: 'Note IT', lNoteEn: 'Note EN', stUpcoming: 'Upcoming', stPast: 'Done', stCancelled: 'Cancelled', dup7: 'Duplicate +7 days', thName: 'Name', thRole: 'Role', thPos: 'Pos', thTitle: 'Title', thLogo: 'Logo', thUsed: 'Uses',
-      jsonFile: 'File', jsonLoad: 'Load', jsonValidate: 'Validate', jsonSave: 'Save file', jsonOk: 'JSON is valid', recalcTitle: 'Recalculate stats & caps', recalcBtn: 'Recalculate stats.json and caps', backup: 'Backup / Restore', exportBtn: 'Export backup', importBtn: 'Import backup', jsonWarn: 'Warning: editing the file directly. Keep the correct format.' }
+      jsonFile: 'File', jsonLoad: 'Load', jsonValidate: 'Validate', jsonSave: 'Save file', jsonOk: 'JSON is valid', recalcTitle: 'Recalculate stats & caps', recalcBtn: 'Recalculate stats.json and caps', backup: 'Backup / Restore', exportBtn: 'Export backup', importBtn: 'Import backup', jsonWarn: 'Warning: editing the file directly. Keep the correct format.', appSourceTitle: 'Single source: YC Hub', appSourceBody: 'Edit roster, events and stats in the app. This is only the historical fallback/SEO cache: its editor and raw JSON save are disabled to avoid duplicates.', appSourceBlocked: 'Managed by YC Hub: edit it in the app, not in the site fallback.', matchSourceBody: 'Public fixtures, results and stats come from YC Hub. This editor only updates editorial details and the fallback/SEO cache; it does not replace fields supplied by the app.', recalcFallback: 'Updates only the fallback/SEO cache from local JSON; public stats come from YC Hub.' }
   });
   function applyI18n() {
     $$('[data-i18n]').forEach(el => { const v = DICT[State.lang][el.dataset.i18n]; if (v != null) el.textContent = v; });
@@ -192,7 +193,7 @@
 
   const ENT = {
     players: {
-      file: 'players', kind: 'array', icon: 'fa-users', title: 'hPlayers',
+      file: 'players', kind: 'array', icon: 'fa-users', title: 'hPlayers', readOnly: true,
       rows: [[F('number', 'lNumber', { t: 'number' }), F('name_kanji', 'lKanji', { req: 1 }), F('name_kana', 'lKana'), F('name_romaji', 'lRomaji')],
         [F('role', 'lRole', { t: 'select', o: [['gk', 'oGk'], ['df', 'oDf'], ['mf', 'oMf'], ['fw', 'oFw'], ['staff', 'oStaff']] }), F('position', 'lPosition'), F('leadership_role', 'lLeadership', { t: 'select', o: [['', 'oNone'], ['captain', 'oCaptain'], ['vice_captain', 'oVice'], ['manager', 'oManager']] })],
         [F('hometown', 'lHometown', { list: PREF }), F('photo', 'lPhoto', { t: 'url' })]],
@@ -256,7 +257,7 @@
       build: (v, old, id) => { const o = { ...(old || {}) }; delete o.title; Object.assign(o, { id, date: v.date, type: v.type, link: v.link || '', ja: v.ja }); if (v.it) o.it = v.it; else delete o.it; if (v.en) o.en = v.en; else delete o.en; if (v.expires) o.expires = v.expires; else delete o.expires; return o; }
     },
     trainings: {
-      file: 'trainings', kind: 'array', icon: 'fa-running', title: 'hTrainings',
+      file: 'trainings', kind: 'array', icon: 'fa-running', title: 'hTrainings', readOnly: true,
       rows: [[F('date', 'lDate', { t: 'date', req: 1 }), F('start', 'lStart', { t: 'time' }), F('end', 'lEnd', { t: 'time' }), F('meet_time', 'lMeet', { t: 'time' }), F('status', 'lStatus', { t: 'select', o: [['upcoming', 'stUpcoming'], ['past', 'stPast'], ['cancelled', 'stCancelled']] }), F('trial_open', 'lTrialOpen', { t: 'checkbox' })], [F('title_ja', 'lTitleJa'), F('title_it', 'lTitleIt'), F('title_en', 'lTitleEn')], [F('location_id', 'lLocation', { t: 'select', dyn: 'locations' }), F('venue', 'lVenue'), F('url', 'lUrl', { t: 'url' }), F('surface', 'lSurfaceTxt')], [F('note_ja', 'lNoteJa'), F('note_it', 'lNoteIt'), F('note_en', 'lNoteEn')]],
       cols: [['lDate', o => `<b>${esc(o.date)}</b>`, o => o.date], ['lStart', o => esc(o.time || '-'), null], ['lMeet', o => esc(o.meet_time || '-'), null], ['thTitle', o => esc(nm(o.title, State.lang) || '-'), null], ['lVenue', o => esc(o.venue || (State.data.locations[o.location_id] || {})[State.lang] || o.location_id || '-'), null], ['lSurfaceTxt', o => esc(o.surface || '-'), null], ['lStatus', o => badge(o.status || 'upcoming'), o => o.status], ['lTrialOpen', o => o.trial_open ? '✅' : '–', null]],
       defSort: 0, defDir: -1,
@@ -276,9 +277,10 @@
   }
   function buildEntityShell(en) {
     const e = ENT[en], host = $('tab-' + en); if (!host) return;
-    host.innerHTML = `<div class="section-box"><h3><i class="fas ${e.icon}"></i> <span data-i18n="${e.title}"></span></h3>
-      <form class="ent-form" data-ent="${en}" autocomplete="off">${e.rows.map(r => `<div class="row">${r.map(f => fieldHtml(en, f)).join('')}</div>`).join('')}
-      <input type="hidden" id="edit_${en}"><div class="btn-row"><button type="submit" class="btn-submit green" data-i18n="save"></button><button type="button" class="btn-reset" data-action="ent-reset" data-ent="${en}" data-i18n="cancel"></button></div></form></div>
+    const sourceNote = e.readOnly ? `<div class="source-banner" role="note"><strong><i class="fas fa-lock"></i> <span data-i18n="appSourceTitle"></span></strong><span data-i18n="appSourceBody"></span></div>` : '';
+    host.innerHTML = `${sourceNote}<div class="section-box"><h3><i class="fas ${e.icon}"></i> <span data-i18n="${e.title}"></span></h3>
+      <form class="ent-form" data-ent="${en}" autocomplete="off"><fieldset ${e.readOnly ? 'disabled' : ''}>${e.rows.map(r => `<div class="row">${r.map(f => fieldHtml(en, f)).join('')}</div>`).join('')}
+      <input type="hidden" id="edit_${en}"><div class="btn-row"><button type="submit" class="btn-submit green" data-i18n="save" ${e.readOnly ? 'disabled' : ''}></button><button type="button" class="btn-reset" data-action="ent-reset" data-ent="${en}" data-i18n="cancel" ${e.readOnly ? 'disabled' : ''}></button></div></fieldset></form></div>
       <div class="section-box"><h3><i class="fas fa-list-ul"></i> <span data-i18n="list"></span> <span class="muted" id="sum_${en}"></span></h3>
       <div class="table-toolbar"><input class="form-control ent-search" data-ent="${en}" data-i18n-ph="search" style="max-width:300px"></div>
       <div class="data-table-container"><table class="data-table"><thead id="th_${en}"></thead><tbody id="tb_${en}"></tbody></table></div></div>`;
@@ -297,9 +299,10 @@
     if (q) rows = rows.filter(r => JSON.stringify(r.o).toLowerCase().includes(q) || String(r.k).toLowerCase().includes(q));
     const sc = e.cols[s.i] && e.cols[s.i][2];
     if (sc) rows.sort((a, b) => { const x = sc(a.o, a.k), y = sc(b.o, b.k); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''))) * s.dir; });
-    tb.innerHTML = rows.map(({ k, o }) => `<tr>${e.cols.map(c => `<td>${c[1](o, k)}</td>`).join('')}<td class="nowrap">${(e.actions || []).map(a => `<button type="button" class="btn-edit" title="${esc(t(a[2]))}" data-action="ent-act" data-ent="${en}" data-k="${esc(k)}" data-fn="${a[0]}"><i class="fas ${a[1]}"></i></button>`).join(' ')}
-      <button type="button" class="btn-edit" data-action="ent-edit" data-ent="${en}" data-k="${esc(k)}"><i class="fas fa-edit"></i></button>
-      <button type="button" class="btn-delete" data-action="ent-del" data-ent="${en}" data-k="${esc(k)}"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+    const dis = e.readOnly ? `disabled title="${esc(t('appSourceBlocked'))}"` : '';
+    tb.innerHTML = rows.map(({ k, o }) => `<tr>${e.cols.map(c => `<td>${c[1](o, k)}</td>`).join('')}<td class="nowrap">${(e.actions || []).map(a => `<button type="button" class="btn-edit" title="${esc(t(a[2]))}" data-action="ent-act" data-ent="${en}" data-k="${esc(k)}" data-fn="${a[0]}" ${dis}><i class="fas ${a[1]}"></i></button>`).join(' ')}
+      <button type="button" class="btn-edit" data-action="ent-edit" data-ent="${en}" data-k="${esc(k)}" ${dis}><i class="fas fa-edit"></i></button>
+      <button type="button" class="btn-delete" data-action="ent-del" data-ent="${en}" data-k="${esc(k)}" ${dis}><i class="fas fa-trash"></i></button></td></tr>`).join('');
     $('sum_' + en).textContent = e.summary ? e.summary() : '(' + rows.length + ')';
   }
   function renderEntities() { Object.keys(ENT).forEach(en => { if (!$('f_' + en + '_' + ENT[en].rows[0][0].n)) buildEntityShell(en); }); applyI18n(); refreshDynamicSelects(); Object.keys(ENT).forEach(renderEntity); }
@@ -309,6 +312,7 @@
   function resetEntForm(en) { $('f_' + en + '_' + ENT[en].rows[0][0].n).closest('form').reset(); $('edit_' + en).value = ''; ENT[en].rows.flat().filter(f => f.t === 'select').forEach(f => { const el = $(`f_${en}_${f.n}`); el.value = el.options[0] ? el.options[0].value : ''; }); }
 
   async function saveEntity(en) {
+    if (ENT[en].readOnly) return toast('warn', t('appSourceBlocked'), 6000);
     const e = ENT[en], v = getVals(en), editKey = $('edit_' + en).value, list = State.data[e.file];
     const old = editKey ? (e.kind === 'map' ? list[editKey] : list.find(x => x.id === editKey)) : null;
     if (e.pre && !await e.pre(v, old)) return;
@@ -333,6 +337,7 @@
     if (await save(changes, `Admin: ${editKey ? (renamed ? 'rename' : 'update') : 'add'} ${en} ${newKey}`)) { toast('success', '✅ ' + Object.keys(changes).map(k => FILES[k].path).join(' + ')); resetEntForm(en); renderEntities(); hooks.loaded.forEach(f => f()); }
   }
   async function deleteEntity(en, k) {
+    if (ENT[en].readOnly) return toast('warn', t('appSourceBlocked'), 6000);
     const e = ENT[en], list = State.data[e.file], obj = e.kind === 'map' ? list[k] : list.find(x => x.id === k); if (!obj) return;
     const n = e.refs ? e.refs(obj, k) : 0;
     if (!await confirmBox(n ? t('usedBy').replace('{n}', n) : `${t('confirmDelete')} "${k}"?`, true)) return;
@@ -341,6 +346,7 @@
   }
   const ACT = {
     dup7: async k => {
+      return toast('warn', t('appSourceBlocked'), 6000);
       const src = State.data.trainings.find(x => x.id === k); if (!src) return;
       const d = new Date(src.date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 7); const date = d.toISOString().slice(0, 10);
       if (State.data.trainings.some(x => x.date === date)) return toast('warn', date + ' ✔');
@@ -352,8 +358,11 @@
   /* ---------- JSON grezzo, backup, azioni ---------- */
   async function jsonLoad() { const n = $('jsonFile').value; $('jsonArea').value = serialize(n, State.data[n]); $('jsonMsg').textContent = ''; }
   function jsonValidate() { try { JSON.parse($('jsonArea').value); $('jsonMsg').style.color = 'var(--green)'; $('jsonMsg').textContent = '✅ ' + t('jsonOk'); return true; } catch (e) { $('jsonMsg').style.color = 'var(--red)'; $('jsonMsg').textContent = '❌ ' + e.message; return false; } }
+  const APP_OWNED_JSON = new Set(['players', 'trainings', 'stats']);
   async function jsonSave() {
-    if (!jsonValidate()) return; const n = $('jsonFile').value;
+    const n = $('jsonFile').value;
+    if (APP_OWNED_JSON.has(n)) return toast('warn', t('appSourceBlocked'), 6000);
+    if (!jsonValidate()) return;
     if (!await confirmBox(FILES[n].path + ' — ' + t('jsonWarn'), true)) return;
     const raw = JSON.parse($('jsonArea').value); const data = unwrap(n, raw);
     if (await save({ [n]: data }, 'Admin: raw edit ' + FILES[n].path)) { toast('success', '✅ ' + FILES[n].path); renderEntities(); hooks.loaded.forEach(f => f()); }
@@ -365,7 +374,7 @@
   async function importBackup(file) {
     try {
       const d = JSON.parse(await file.text()), changes = {};
-      Object.keys(FILES).forEach(k => { if (k !== 'stats' && d[k] != null && typeof d[k] === typeof FILES[k].def) changes[k] = Array.isArray(FILES[k].def) ? (Array.isArray(d[k]) ? d[k] : unwrap(k, d[k])) : d[k]; });
+      Object.keys(FILES).forEach(k => { if (!APP_OWNED_JSON.has(k) && d[k] != null && typeof d[k] === typeof FILES[k].def) changes[k] = Array.isArray(FILES[k].def) ? (Array.isArray(d[k]) ? d[k] : unwrap(k, d[k])) : d[k]; });
       if (!Object.keys(changes).length) return toast('warn', 'JSON?');
       if (!await confirmBox(Object.keys(changes).map(k => FILES[k].path).join(', '), true, '⚠️ Import')) return;
       if (await save(changes, 'Admin: import backup')) { toast('success', '✅ Backup'); renderEntities(); hooks.loaded.forEach(f => f()); }
@@ -374,7 +383,7 @@
 
   const actions = {
     'set-lang': el => setLanguage(el.dataset.lang), logout, 'toggle-dark': () => { document.body.classList.toggle('dark'); sessionStorage.setItem('yc_admin_dark', document.body.classList.contains('dark') ? '1' : '0'); $('darkIcon').className = document.body.classList.contains('dark') ? 'fas fa-sun' : 'fas fa-moon'; },
-    'ent-edit': el => { const en = el.dataset.ent, e = ENT[en], k = el.dataset.k, obj = e.kind === 'map' ? State.data[e.file][k] : State.data[e.file].find(x => x.id === k); if (!obj) return; setVals(en, e.fill(obj, k)); $('edit_' + en).value = k; $('tab-' + en).scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    'ent-edit': el => { const en = el.dataset.ent, e = ENT[en]; if (e.readOnly) return toast('warn', t('appSourceBlocked'), 6000); const k = el.dataset.k, obj = e.kind === 'map' ? State.data[e.file][k] : State.data[e.file].find(x => x.id === k); if (!obj) return; setVals(en, e.fill(obj, k)); $('edit_' + en).value = k; $('tab-' + en).scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     'ent-del': el => deleteEntity(el.dataset.ent, el.dataset.k), 'ent-reset': el => resetEntForm(el.dataset.ent),
     'ent-act': el => ACT[el.dataset.fn](el.dataset.k), 'ent-sort': el => { const s = State.sort[el.dataset.ent], i = +el.dataset.i; if (s.i === i) s.dir *= -1; else { s.i = i; s.dir = 1; } renderEntity(el.dataset.ent); },
     'json-load': jsonLoad, 'json-validate': jsonValidate, 'json-save': jsonSave, 'export-backup': exportBackup, 'import-backup': () => { $('importFile').value = ''; $('importFile').click(); },

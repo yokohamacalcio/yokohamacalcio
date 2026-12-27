@@ -18,11 +18,11 @@ GitHub（このリポジトリ） main ブランチ ＝ 公開中のサイトそ
  │   └─ translate.yml    : news.json の訳が欠けた言語を自動翻訳してコミット
  └─ GitHub Pages : main をそのまま https://yokohamacalcio.com として配信（CNAME）
                      │
-閲覧者のブラウザ : HTML を表示し、JavaScript が *.json を読んで試合・選手・スタッツを描く
+閲覧者のブラウザ : HTML を表示し、JavaScript が HubApp 公開API（失敗時は履歴JSON）を読んで試合・選手・スタッツを描く
 ```
 
 - **main にマージ ＝ 1〜2分で本番に反映**。開発環境（プレビュー）はない（[ADR 0005](docs/adr/0005-no-staging.md)）。
-- サーバー側のプログラムはない。外部にあるのは、問い合わせフォームの送信先（Google Apps Script → スプレッドシート）と、予定を取り込む HubApp（`hub.yokohamacalcio.com`）だけ。
+- サーバー側のプログラムはない。選手・スタッツ・試合・イベントの正本は HubApp（`hub.yokohamacalcio.com`）の公開APIで、契約は [`docs/public-api-contract.md`](docs/public-api-contract.md)。問い合わせフォームの送信先は Google Apps Script → スプレッドシート。
 - リポジトリは非公開だが、**Pages が配信するファイル（JSON を含む）は誰でも見られる**。配信しないファイルは `_config.yml` の `exclude` に書く。
 
 ## 2. 主なファイル
@@ -31,10 +31,10 @@ GitHub（このリポジトリ） main ブランチ ＝ 公開中のサイトそ
 |---|---|
 | `*.html` | 各ページ。ページ固有の JavaScript と翻訳辞書（`YC.register({ja, it, en, …})`）がページ内にある |
 | `js/common.js` | ヘッダー・フッター・メニュー・言語切り替え（`LANGS`）・共通の翻訳 |
-| `js/data.js` | JSON の読み込み、日付・選手・対戦相手などの共通処理、HubApp の予定の取り込み |
+| `js/data.js` | HubApp 公開API（roster/stats/matches/events）の読み込み・正規化・履歴JSON fallback、日付・選手・対戦相手などの共通処理 |
 | `js/admin-*.js` / `admin.html` | 管理画面。`admin-stats.js` がスタッツ計算の正本（ブラウザでも Node でも動く） |
 | `scripts/generate_seo.py` | 静的な試合一覧・JSON-LD・sitemap.xml・calendar.ics の生成（`PUBLISH_PERSON_NAMES` で選手名を出すか切り替え） |
-| `players.json` `matches.json` `stats.json` ほか | サイトのデータ。`stats.json` は管理画面が `admin-stats.js` で作る |
+| `players.json` `matches.json` `stats.json` ほか | 履歴fallback/SEOキャッシュと編集用データ。正本は HubApp 公開API。`stats.json` の再計算は fallback/SEO 用だけ |
 | `tools/checks/` | 確認用スクリプト（§5） |
 | `docs/` | ADR・用語集 |
 
@@ -45,7 +45,9 @@ GitHub（このリポジトリ） main ブランチ ＝ 公開中のサイトそ
 - 試合データの選手は**名前の文字列**で記録されている（例：`"山田 太郎 x2 (23')"`、GK は `"山田 太郎(2)"` で括弧内が失点）。照合は `js/admin-stats.js` の `parseList` / `makeIndex().resolve` が正本。
 - 同じ処理が `stats.html`・`js/data.js`・`js/admin-matches.js`・`scripts/generate_seo.py` にも別々にある。**どれか1つを直したら、ほかも同じように直す**（一本化は Issue #8 で相談中）。
 - 三つ巴の試合は `sub_matches` に対戦ごとの得点者・アシスト・`goalkeeper` を持つ。
-- `stats.json` と `players.json` の `caps` は、`admin-stats.js` の計算結果と一致していなければならない（`node tools/checks/check-stats.js`）。
+- `stats.json` と `players.json` の `caps` は履歴fallback/SEOキャッシュとして、`admin-stats.js` の計算結果と一致していなければならない（`node tools/checks/check-stats.js`）。公開ページの正本は HubApp APIで、APIが有効なとき fallback にだけある選手・試合は復活させない。
+- 2027年の大会IDは `kanagawa_league`（神奈川県リーグ3部）・`yokohama_league`（横浜市リーグ3部）・`yokohama_cup`（横浜市民大会）。2リーグの順位表は分離し、公式データがない間は空で「未公開」と表示する。サンプルチーム・結果・ブロックを作らない。
+- 管理画面の選手・練習（イベント）は読み取り専用。`players.json` / `trainings.json` / `stats.json` の生JSON保存と import は禁止し、修正は HubApp で行う。試合編集は編集用詳細と fallback/SEO キャッシュだけを更新する。
 - `index.html` `matches.html` の `<!-- 名前_START -->〜<!-- 名前_END -->` の間は自動生成。手で編集しない。
 
 ## 4. 作業のルール
@@ -63,6 +65,7 @@ GitHub（このリポジトリ） main ブランチ ＝ 公開中のサイトそ
 ## 5. 確認の手順（PR を出す前に）
 
 ```bash
+node tools/checks/check-public-api.js # HubApp API の正規化・fallback・プライバシー除去
 node tools/checks/check-stats.js     # stats.json・caps が管理画面の計算と一致するか
 node tools/checks/check-i18n.js      # 翻訳の欠け・言語間の数字の食い違い・HTML と辞書の食い違い
 # ブラウザでの確認（初回だけ: npm install --no-save playwright && npx playwright install chromium）

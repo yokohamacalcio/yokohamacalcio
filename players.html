@@ -275,8 +275,8 @@ YC.register({
 });
 YC.boot({ title: { ja: '選手名鑑・メンバー一覧 | Yokohama Calcio', it: 'Rosa & Giocatori | Yokohama Calcio', en: 'Players & Squad Roster | Yokohama Calcio' } });
 
-/* Inserisci qui l'URL dell'endpoint pubblico di yc-hub (solo id + age), es. 'https://tuo-dominio/api/public/players' */
-const PUBLIC_AGES_API = 'https://hub.yokohamacalcio.com/api/public/ages';
+/* Rosa e statistiche arrivano da YC Hub tramite js/data.js (/api/public/roster + /stats).
+   L'età è il solo campo anagrafico ammesso nel contratto: mai la data di nascita. */
 
 const JA_PREF = { hokkaido:'北海道', aomori:'青森県', iwate:'岩手県', miyagi:'宮城県', akita:'秋田県', yamagata:'山形県', fukushima:'福島県', ibaraki:'茨城県', tochigi:'栃木県', gunma:'群馬県', saitama:'埼玉県', chiba:'千葉県', tokyo:'東京都', kanagawa:'神奈川県', niigata:'新潟県', toyama:'富山県', ishikawa:'石川県', fukui:'福井県', yamanashi:'山梨県', nagano:'長野県', gifu:'岐阜県', shizuoka:'静岡県', aichi:'愛知県', mie:'三重県', shiga:'滋賀県', kyoto:'京都府', osaka:'大阪府', hyogo:'兵庫県', nara:'奈良県', wakayama:'和歌山県', tottori:'鳥取県', shimane:'島根県', okayama:'岡山県', hiroshima:'広島県', yamaguchi:'山口県', tokushima:'徳島県', kagawa:'香川県', ehime:'愛媛県', kochi:'高知県', fukuoka:'福岡県', saga:'佐賀県', nagasaki:'長崎県', kumamoto:'熊本県', oita:'大分県', miyazaki:'宮崎県', kagoshima:'鹿児島県', okinawa:'沖縄県' };
 const JA_PREF_VALUES = new Set(Object.values(JA_PREF));
@@ -286,7 +286,7 @@ const ROLE_ICON = { gk: 'fa-mitten', df: 'fa-shield-alt', mf: 'fa-running', fw: 
 const POS = { GK:[50,92], LB:[16,78], CB:[50,82], RB:[84,78], LWB:[16,64], DM:[50,64], RWB:[84,64], LM:[16,46], CM:[50,46], RM:[84,46], LW:[16,28], AM:[50,28], RW:[84,28], ST:[50,16] };
 const ALIAS = { SB:'RB', SH:'RM', FW:'ST', CF:'ST', CAM:'AM', 'AM-L':'LW', 'AM-R':'RW', 'AM-C':'AM' };
 
-let P = [], S = {}, AGES = Object.create(null), ui = { q: '', sort: 'number', role: 'all' }, ready = false, toastTimer = null;
+let P = [], S = {}, ui = { q: '', sort: 'number', role: 'all' }, ready = false, toastTimer = null;
 const L = () => YC.lang();
 const esc = YC.escapeHtml;
 
@@ -331,7 +331,7 @@ function toValidAge(v) {
 }
 
 const stat = p => S[p.id] || {};
-const ageOf = p => toValidAge(AGES[p.id]); // età solo da YC Hub: nessuna data di nascita nel repo pubblico
+const ageOf = p => toValidAge(p && p.age); // età solo da YC Hub: nessuna data di nascita nel repo pubblico
 
 function sortFn(a, b) {
   const lang = L(), sa = stat(a), sb = stat(b);
@@ -540,20 +540,10 @@ function openHash() {
 }
 
 const wrap = document.getElementById('playersWrap');
-const agesReq = PUBLIC_AGES_API
-  ? fetch(PUBLIC_AGES_API).then(r => (r.ok ? r.json() : null)).catch(() => null)
-  : Promise.resolve(null);
 
-Promise.all([
-  YC.data.load(['players', 'stats']),
-  agesReq
-]).then(([d, pub]) => {
+YC.data.load(['players', 'stats']).then(d => {
   P = (d && Array.isArray(d.players) ? d.players : []).filter(p => p && p.role !== 'staff' && ROLES.includes(p.role));
   S = (d && d.stats && d.stats.players) || {};
-  if (pub && Array.isArray(pub.players)) {
-    AGES = Object.create(null);
-    pub.players.forEach(x => { if (x && x.id != null) AGES[x.id] = x.age; });
-  }
   ready = true;
   render();
   wrap.classList.remove('is-loading');
