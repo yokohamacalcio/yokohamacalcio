@@ -28,13 +28,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261228c">
-<link rel="stylesheet" href="site-extras.css?v=20261228c">
+<link rel="stylesheet" href="style.css?v=20261228d">
+<link rel="stylesheet" href="site-extras.css?v=20261228d">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js');</script>
-<script src="js/common.js?v=20261228c"></script>
-<script src="js/data.js"></script>
+<script src="js/common.js?v=20261228d"></script>
+<script src="js/data.js?v=20261228d"></script>
 
 <script type="application/ld+json">
 { "@context": "https://schema.org", "@type": "SportsTeam", "name": "Yokohama Calcio", "sport": "Soccer", "url": "https://yokohamacalcio.com/matches.html", "logo": "https://yokohamacalcio.com/immagini/logo.png?v=2", "description": "Yokohama Calcio official match schedule, fixtures and past results." }
@@ -399,7 +399,6 @@
 </div></section>
 
 <main class="section" style="padding-top: 10px;"><div class="container"><div class="matches-wrap is-loading" id="matchesWrap">
-  <p class="context-links">2027シーズンは<a href="kanagawa-league.html">神奈川県リーグ3部</a>と<a href="yokohama-league.html">横浜市リーグ3部</a>、<a href="matches.html?competition=yokohama_cup&amp;season=2027">横浜市民大会</a>に参戦します。チームの<a href="stats.html">成績・スタッツ</a>、<a href="join.html">メンバー募集・体験参加</a>、<a href="contact.html?type=match">練習試合の対戦相談</a>もご覧ください。</p>
   <noscript><p class="empty-box">Please enable JavaScript to view the match schedule.</p></noscript>
 
   <div class="matches-skeleton" aria-hidden="true">
@@ -510,9 +509,14 @@ const esc = YC.escapeHtml, t = k => YC.t(k), PAGE = 3;
 const LOCALE = { ja: 'ja-JP', it: 'it-IT', en: 'en-US' };
 const safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : '#');
 
-let D = null, ready = false, COMPS = [];
+let D = null, ready = false;
 const query = new URLSearchParams(location.search);
-let ui = { cat: query.get('competition') || query.get('comp') || query.get('cat') || 'all', season: query.get('season') || 'all', shown: PAGE, view: query.get('view') === 'calendar' ? 'calendar' : 'cards', calMonth: '', focusDate: '' };
+/* I link ?competition=<id lega/coppa> restano validi ma si traducono nella
+   categoria originale (league/cup/friendly): i filtri visibili sono quelli
+   di sempre, nessuna pillola per competizione aggiunta senza accordo. */
+const catFromQuery = v => ({ kanagawa_league: 'league', yokohama_league: 'league', league: 'league',
+  yokohama_cup: 'cup', samukawa_pres_cup: 'cup', cup: 'cup', tournament: 'cup', friendly: 'friendly' })[v] || 'all';
+let ui = { cat: catFromQuery(query.get('competition') || query.get('comp') || query.get('cat')), season: query.get('season') || 'all', shown: PAGE, view: query.get('view') === 'calendar' ? 'calendar' : 'cards', calMonth: '', focusDate: '' };
 let open = new Set(), pendingHash = decodeURIComponent(location.hash.slice(1));
 
 const filterCat = c => { const n = YC.data.normCat(c); return n === 'tournament' ? 'cup' : n; };
@@ -524,20 +528,13 @@ const shiftYm = (ym, delta) => {
   return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1);
 };
 
-function passCompetition(m) {
-  return ui.cat === 'all' || m.competition_id === ui.cat ||
-    (['league', 'cup', 'friendly', 'tournament'].includes(ui.cat) && filterCat(m.category) === ui.cat);
-}
 function pass(m) {
-  return passCompetition(m)
+  return (ui.cat === 'all' || filterCat(m.category) === ui.cat)
     && (ui.season === 'all' || String(m.date).slice(0, 4) === ui.season);
 }
-function passCategoryOnly(m) { return passCompetition(m); }
-const competitionById = id => COMPS.find(c => c.id === id);
-const competitionLabel = (id, short) => {
-  const c = competitionById(id);
-  return c ? YC.data.competitionLabel(c, YC.lang(), short) : (id === 'all' ? t('m.comp_total') : id);
-};
+function passCategoryOnly(m) {
+  return ui.cat === 'all' || filterCat(m.category) === ui.cat;
+}
 
 function isTriangularMatch(m) {
   return m.type === 'triangular' || m.category === 'triangular' || m.isTriangular
@@ -619,7 +616,7 @@ function detailsHtml(m, past) {
 
 /* ---- card ---- */
 function card(m, kind, extraClass = '') {
-  const lang = YC.lang(), d = YC.data, o = d.oppInfo(m, lang, D.opponents), home = m.isHome !== false, badge = d.catBadge(m.category, lang), compLabel = m.competition_id ? competitionLabel(m.competition_id, true) : badge.label;
+  const lang = YC.lang(), d = YC.data, o = d.oppInfo(m, lang, D.opponents), home = m.isHome !== false, badge = d.catBadge(m.category, lang);
   const upcoming = kind !== 'past';
   const sc = d.scoreParts(m), res = upcoming ? null : d.result(m);
   const id = esc(m.id || ''), isOpen = open.has(m.id);
@@ -630,7 +627,7 @@ function card(m, kind, extraClass = '') {
   const heads = (kind === 'next' ? `<span class="mc-badge badge-next">${t('m.next')}</span>` : '')
     + (live ? `<span class="mc-badge badge-live">${t('m.live')}</span>` : '')
     + badgeTri
-    + `<span class="mc-badge ${badge.cls}">${esc(compLabel)}</span>`
+    + `<span class="mc-badge ${badge.cls}">${esc(badge.label)}</span>`
     + `<span class="mc-badge badge-ha">${home ? 'HOME' : 'AWAY'}</span>`;
 
   let teamsWrapperHtml = '';
@@ -833,9 +830,9 @@ function render() {
   const past = ms.filter(m => (m.status === 'past' || m.status === 'completed' || m.status === 'live') && pass(m)).sort((a, b) => keyOf(b).localeCompare(keyOf(a)));
   const nextMatchId = allUpcoming[0] ? allUpcoming[0].id : '';
 
-  const years = [...new Set([...ms.map(m => String(m.date).slice(0, 4)), ...COMPS.map(c => String(c.season || '')).filter(y => /^\d{4}$/.test(y)), '2027'])].sort().reverse();
+  const years = [...new Set(ms.map(m => String(m.date).slice(0, 4)))].sort().reverse();
   document.getElementById('season').innerHTML = `<option value="all" ${ui.season === 'all' ? 'selected' : ''}>${t('m.all_seasons')}</option>` + years.map(y => `<option value="${y}" ${ui.season === y ? 'selected' : ''}>${y}</option>`).join('');
-  document.getElementById('catPills').innerHTML = ['all', ...COMPS.map(c => c.id)].map(c => `<button type="button" class="pill ${ui.cat === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(competitionLabel(c, true))}</button>`).join('');
+  document.getElementById('catPills').innerHTML = ['all', 'league', 'cup', 'friendly'].map(c => `<button type="button" class="pill ${ui.cat === c ? 'active' : ''}" data-cat="${c}">${t('m.' + c)}</button>`).join('');
 
   document.getElementById('viewSwitch').innerHTML = [
     ['cards', 'fa-th-large', 'm.view_cards'],
@@ -885,7 +882,7 @@ function buildVEvent(m) {
   const escIcs = v => String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
   const title = 'Yokohama Calcio ' + matchTitleText(m, lang);
-  const catLabel = m.competition_id ? competitionLabel(m.competition_id) : YC.data.catBadge(m.category, lang).label;
+  const catLabel = YC.data.catBadge(m.category, lang).label;
   const matchUrl = `https://yokohamacalcio.com/matches.html#${m.id || ''}`;
 
   const descParts = [
@@ -1077,14 +1074,12 @@ function goToHash() {
 
 const wrap = document.getElementById('matchesWrap');
 
-YC.data.load(['matches', 'opponents', 'locations', 'players', 'competitions']).then(d => {
+YC.data.load(['matches', 'opponents', 'locations', 'players']).then(d => {
   D = d;
   D.matches = Array.isArray(d.matches) ? d.matches : [];
-  COMPS = YC.data.competitionList(d.competitions, D.matches);
   const cur = YC.todayJST().slice(0, 4);
   if (!query.get('season')) {
-    ui.season = ['kanagawa_league', 'yokohama_league', 'yokohama_cup'].includes(ui.cat) ? '2027'
-      : D.matches.some(m => String(m.date).startsWith(cur)) ? cur : 'all';
+    ui.season = D.matches.some(m => String(m.date).startsWith(cur)) ? cur : 'all';
   }
   const nextM = D.matches.filter(m => m.status === 'upcoming').sort((a, b) => keyOf(a).localeCompare(keyOf(b)))[0];
   ui.calMonth = nextM ? nextM.date.slice(0, 7) : YC.todayJST().slice(0, 7);

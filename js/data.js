@@ -9,6 +9,7 @@
   const HUB_API_BASE = 'https://hub.yokohamacalcio.com/api/public';
   const API = {
     roster: HUB_API_BASE + '/roster',
+    ages: HUB_API_BASE + '/ages',
     stats: HUB_API_BASE + '/stats',
     matches: HUB_API_BASE + '/matches',
     events: HUB_API_BASE + '/events'
@@ -103,8 +104,19 @@
   }
 
   function normalizeRole(raw, fallback) {
-    const r = asText(first(raw, ['role', 'position_group', 'positionGroup', 'group']) || (fallback && fallback.role)).toLowerCase();
-    return ({ goalkeeper: 'gk', defender: 'df', midfielder: 'mf', forward: 'fw', striker: 'fw' })[r] || r || 'mf';
+    const r = asText(first(raw, ['role', 'position_group', 'positionGroup', 'group'])).toLowerCase();
+    const byRole = { goalkeeper: 'gk', defender: 'df', midfielder: 'mf', forward: 'fw', striker: 'fw',
+      gk: 'gk', df: 'df', mf: 'mf', fw: 'fw', staff: 'staff' }[r];
+    if (byRole) return byRole;
+    /* Il roster YC Hub invia solo `position` (GK/DF/MF/FW o ruolo specifico
+       tipo CB/CM/ST): il gruppo si deriva da li', altrimenti tutti MF. */
+    const pos = asText(first(raw, ['position', 'positions'])).toUpperCase().split(/[^A-Z]+/).filter(Boolean)[0] || '';
+    const byPos = { GK: 'gk', DF: 'df', CB: 'df', LB: 'df', RB: 'df', WB: 'df', LWB: 'df', RWB: 'df', SW: 'df',
+      MF: 'mf', DM: 'mf', CM: 'mf', AM: 'mf', LM: 'mf', RM: 'mf', CDM: 'mf', CAM: 'mf', VOLANTE: 'mf',
+      FW: 'fw', ST: 'fw', CF: 'fw', LW: 'fw', RW: 'fw', SS: 'fw', STAFF: 'staff', MANAGER: 'staff', COACH: 'staff' }[pos];
+    if (byPos) return byPos;
+    const fbRole = asText(fallback && fallback.role).toLowerCase();
+    return ({ goalkeeper: 'gk', defender: 'df', midfielder: 'mf', forward: 'fw', striker: 'fw' })[fbRole] || fbRole || 'mf';
   }
 
   function normalizePlayer(rawInput, fallback) {
@@ -126,7 +138,9 @@
     out.name_kanji = asText(first(raw, ['name_kanji', 'nameKanji', 'kanji']) || nameObj.ja || (JA_CHARS.test(genericName) ? genericName : '') || fb.name_kanji);
     out.name_kana = asText(first(raw, ['name_kana', 'nameKana', 'kana']) || fb.name_kana);
     out.name_romaji = asText(first(raw, ['name_romaji', 'nameRomaji', 'romaji', 'roman_name', 'romanName']) || nameObj.en || nameObj.it || (!JA_CHARS.test(genericName) ? genericName : '') || fb.name_romaji);
-    out.hometown = asText(first(raw, ['hometown', 'origin', 'prefecture']) || (!has(raw, 'hometown') ? fb.hometown : ''));
+    const hometownKeys = ['hometown', 'originPlace', 'origin_place', 'origin', 'prefecture'];
+    out.hometown = hometownKeys.some(k => has(raw, k))
+      ? asText(first(raw, hometownKeys)) : asText(fb.hometown);
     out.photo = asText(first(raw, ['photo', 'photo_url', 'photoUrl', 'avatar_url', 'avatarUrl']) || (!has(raw, 'photo') ? fb.photo : '')) || null;
     out.caps = asNumber(first(raw, ['caps', 'appearances', 'apps']));
     if (out.caps == null && !has(raw, 'caps')) out.caps = asNumber(fb.caps) || 0;
@@ -137,14 +151,31 @@
     return out;
   }
 
+  const nameKey = v => asText(v).toLowerCase().replace(/[\s\u3000・\-_]+/g, '');
+  function fallbackPlayerFor(row, fbList, fbById) {
+    if (!isObj(row)) return undefined;
+    const rawId = asText(first(row, ['id', 'player_id', 'playerId', 'external_id', 'externalId']));
+    if (rawId && fbById.has(rawId)) return fbById.get(rawId);
+    const names = [row.name, row.name_kanji, row.nameKanji, row.name_romaji, row.nameRomaji, row.name_kana, row.nameKana]
+      .map(nameKey).filter(Boolean);
+    const byName = fbList.find(p => [p.name_kanji, p.name_romaji, p.name_kana].map(nameKey).some(n => n && names.includes(n)));
+    if (byName) return byName;
+    const num = asNumber(first(row, ['number', 'jersey_number', 'jerseyNumber']));
+    if (num != null) {
+      const sameNum = fbList.filter(p => asNumber(p.number) === num);
+      if (sameNum.length === 1) return sameNum[0];
+    }
+    return undefined;
+  }
+
   function normalizeRoster(payload, fallback) {
     const rows = extractArray(payload, ['players', 'roster', 'members']);
     if (!rows || !rows.length) return null;
-    const fbById = new Map((Array.isArray(fallback) ? fallback : []).filter(p => p && p.id != null).map(p => [String(p.id), p]));
+    const fbList = (Array.isArray(fallback) ? fallback : []).filter(p => p && p.id != null);
+    const fbById = new Map(fbList.map(p => [String(p.id), p]));
     const seen = new Set(), out = [];
     rows.forEach(row => {
-      const rawId = isObj(row) ? asText(first(row, ['id', 'player_id', 'playerId', 'external_id', 'externalId'])) : '';
-      const p = normalizePlayer(row, fbById.get(rawId));
+      const p = normalizePlayer(row, fallbackPlayerFor(row, fbList, fbById));
       if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); }
     });
     /* Una rosa parziale è più pericolosa del fallback storico: sotto 11
@@ -164,10 +195,22 @@
     Object.entries(map).forEach(([id, p]) => {
       if (!isObj(p)) return;
       const row = { ...cleanPublic(p), id: asText(p.id || id) };
-      ['caps', 'starters', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds', 'goals_conceded', 'clean_sheets'].forEach(k => {
-        const n = asNumber(row[k]);
+      /* Forma YC Hub: players[] con appearances/starts/yellowCards/redCards/
+         gkConceded/cleanSheets. Forma storica: mappa caps/starters/yellows/… */
+      const alias = {
+        caps: ['caps', 'appearances', 'apps'], starters: ['starters', 'starts'],
+        subs: ['subs', 'substitutes', 'subs_in'], goals: ['goals'], assists: ['assists'],
+        mvps: ['mvps', 'mvp'], yellows: ['yellows', 'yellowCards', 'yellow_cards'],
+        reds: ['reds', 'redCards', 'red_cards'],
+        goals_conceded: ['goals_conceded', 'goalsConceded', 'gkConceded', 'conceded'],
+        clean_sheets: ['clean_sheets', 'cleanSheets']
+      };
+      Object.entries(alias).forEach(([k, keys]) => {
+        const n = asNumber(first(row, keys));
         row[k] = n == null ? 0 : n;
       });
+      if (!first(p, alias.subs) && row.caps >= row.starters) row.subs = row.caps - row.starters;
+      if (!row.name_kanji && typeof row.name === 'string') row.name_kanji = row.name;
       clean[row.id] = row;
     });
     return clean;
@@ -191,7 +234,7 @@
     return out;
   }
 
-  function normalizeStats(payload) {
+  function normalizeStats(payload, fallbackDoc) {
     if (!isObj(payload)) return null;
     const candidate = isObj(payload.stats) ? payload.stats
       : isObj(payload.data) && isObj(payload.data.stats) ? payload.data.stats
@@ -205,12 +248,30 @@
     /* Tutti zeri può essere una stagione non iniziata: è valido solo se l'app
        dichiara updated_at o by_competition/standings, altrimenti è payload vuoto. */
     if (!numeric && !candidate.updated_at && !candidate.updatedAt && !candidate.by_competition && !candidate.byCompetition && !candidate.standings) return null;
+    /* Fallback storico: se l'app ha importato solo parte dello storico, le
+       schede non devono perdere presenze/gol. I contatori sono cumulativi:
+       per giocatore si tiene il massimo tra app e storico (mai la somma,
+       che conterebbe due volte le partite presenti in entrambe). */
+    const fbPlayers = normalizePlayerStatsMap(isObj(fallbackDoc) ? fallbackDoc.players : null);
+    const mergedPlayers = { ...fbPlayers };
+    Object.entries(cleanPlayers).forEach(([id, row]) => {
+      const fb = fbPlayers[id];
+      if (!fb) { mergedPlayers[id] = row; return; }
+      const merged = { ...fb, ...row };
+      ['caps', 'starters', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds', 'goals_conceded', 'clean_sheets']
+        .forEach(k => { merged[k] = Math.max(Number(row[k]) || 0, Number(fb[k]) || 0); });
+      if (merged.caps >= merged.starters) merged.subs = Math.max(merged.subs, merged.caps - merged.starters);
+      if (!merged.positions_played && fb.positions_played) merged.positions_played = fb.positions_played;
+      mergedPlayers[id] = merged;
+    });
+    const fbTotals = isObj(fallbackDoc) ? (fallbackDoc.team_totals || {}) : {};
+    const appTotals = candidate.team_totals || candidate.teamTotals || candidate.team || {};
     return {
       ...cleanPublic(candidate),
       updated_at: candidate.updated_at || candidate.updatedAt || null,
-      team_totals: candidate.team_totals || candidate.teamTotals || candidate.team || {},
-      players: cleanPlayers,
-      rankings: candidate.rankings || {},
+      team_totals: Object.keys(appTotals).length ? appTotals : fbTotals,
+      players: mergedPlayers,
+      rankings: candidate.rankings || (isObj(fallbackDoc) ? fallbackDoc.rankings : null) || {},
       by_competition: normalizeByCompetition(candidate.by_competition || candidate.byCompetition || candidate.competitions),
       standings: candidate.standings || {},
       competitions: Array.isArray(candidate.competitions) ? candidate.competitions : []
@@ -287,6 +348,7 @@
   };
   const nameList = v => {
     if (typeof v === 'string') return v;
+    if (isObj(v)) return personName(v);
     if (!Array.isArray(v)) return '';
     return v.map(item => {
       const name = personName(item);
@@ -329,24 +391,32 @@
     const date = dateOnly(first(raw, ['date', 'start_date', 'startDate', 'starts_at', 'startsAt']) || fb.date);
     if (!id || !date) return null;
     const opp = isObj(raw.opponent) ? raw.opponent : {};
-    const opponentId = asText(first(raw, ['opponent_id', 'opponentId']) || opp.id || (typeof raw.opponent === 'string' ? raw.opponent : '') || fb.opponent_id || fb.opponent);
+    /* Forma YC Hub: opponentKey/opponentName/opponentNameI18n/opponentLogoUrl,
+       competitionId, resultStatus, scoreUs/scoreThem, formation oggetto. */
+    const opponentId = asText(first(raw, ['opponent_id', 'opponentId', 'opponent_key', 'opponentKey']) || opp.id || (typeof raw.opponent === 'string' ? raw.opponent : '') || fb.opponent_id || fb.opponent);
     const opponentName = asText(first(raw, ['opponent_name', 'opponentName']) || opp.name || fb.opponent_name);
     if (!opponentId && !opponentName && !(Array.isArray(raw.opponents) && raw.opponents.length) && !(Array.isArray(raw.sub_matches) && raw.sub_matches.length)) return null;
 
     const out = { ...fb, ...raw, id, date };
-    const rawStatus = asText(raw.status || fb.status).toLowerCase();
-    out.status = ['past', 'completed', 'complete', 'finished', 'played'].includes(rawStatus) ? 'past'
+    const rawStatus = asText(first(raw, ['status', 'resultStatus', 'result_status']) || fb.status).toLowerCase();
+    out.status = ['past', 'completed', 'complete', 'finished', 'confirmed', 'played', 'live'].includes(rawStatus) ? 'past'
       : ['cancelled', 'canceled'].includes(rawStatus) ? 'cancelled' : 'upcoming';
     out.time = timeOnly(first(raw, ['time', 'kickoff_time', 'kickoffTime', 'start_time', 'startTime', 'starts_at', 'startsAt']) || fb.time);
     out.meet_time = timeOnly(first(raw, ['meet_time', 'meetTime', 'meeting_time', 'meetingTime']) || fb.meet_time || fb.meetTime);
-    out.category = asText(first(raw, ['category', 'competition_category', 'competitionCategory']) || fb.category || 'friendly').toLowerCase();
-    out.competition_id = asText(first(raw, ['competition_id', 'competitionId']) || fb.competition_id);
+    out.competition_id = asText(first(raw, ['competition_id', 'competitionId']) ||
+      (isObj(raw.competition) ? raw.competition.id : '') || fb.competition_id);
+    const catByCompetition = { kanagawa_league: 'league', yokohama_league: 'league', league: 'league',
+      yokohama_cup: 'cup', samukawa_pres_cup: 'cup', cup: 'cup', friendly: 'friendly',
+      other: 'tournament', tournament: 'tournament' };
+    out.category = asText(first(raw, ['category', 'competition_category', 'competitionCategory']) ||
+      catByCompetition[out.competition_id] || fb.category || 'friendly').toLowerCase();
     out.type = asText(raw.type || fb.type);
     out.opponent_id = opponentId || opponentName;
     out.opponent = out.opponent_id;
     if (opponentName) out.opponent_name = opponentName;
-    if (isObj(raw.opponent_i18n) || isObj(raw.opponentI18n)) out.opponent_i18n = raw.opponent_i18n || raw.opponentI18n;
+    if (isObj(raw.opponent_i18n) || isObj(raw.opponentI18n) || isObj(raw.opponentNameI18n)) out.opponent_i18n = raw.opponent_i18n || raw.opponentI18n || raw.opponentNameI18n;
     else if (isObj(opp.name_i18n) || isObj(opp.nameI18n)) out.opponent_i18n = opp.name_i18n || opp.nameI18n;
+    out.opponent_logo_url = asText(first(raw, ['opponent_logo_url', 'opponentLogoUrl', 'opponent_logo']) || fb.opponent_logo_url) || null;
     const homeRaw = first(raw, ['isHome', 'is_home', 'home']);
     out.isHome = typeof homeRaw === 'boolean' ? homeRaw
       : asText(first(raw, ['home_away', 'homeAway'])).toLowerCase() === 'away' ? false
@@ -360,24 +430,52 @@
     out.location = asText(raw.location || fb.location);
     out.locationI18n = raw.locationI18n || raw.location_i18n || fb.locationI18n || {};
     out.mapUrl = asText(first(raw, ['mapUrl', 'map_url', 'maps_url', 'mapsUrl']) || fb.mapUrl || fb.map_url);
-    out.formation = asText(raw.formation || fb.formation);
+    /* Formazione YC Hub: { scheme, lineup: {slot: nome} | [nomi], bench: [] }.
+       Il sito storico vuole formation stringa + starters_positions. */
+    const formationObj = isObj(raw.formation) ? raw.formation : null;
+    out.formation = formationObj ? asText(formationObj.scheme || formationObj.name || fb.formation)
+      : asText(raw.formation || fb.formation);
     out.scorers = nameList(first(raw, ['scorers', 'goals'])) || fb.scorers || '';
     out.assists = nameList(raw.assists) || fb.assists || '';
     out.mvp = nameList(first(raw, ['mvp', 'mvps'])) || fb.mvp || '';
-    out.yellow_cards = nameList(first(raw, ['yellow_cards', 'yellowCards', 'yellows'])) || fb.yellow_cards || '';
-    out.red_cards = nameList(first(raw, ['red_cards', 'redCards', 'reds'])) || fb.red_cards || '';
-    out.goalkeepers = nameList(first(raw, ['goalkeepers', 'goalkeeper', 'gk'])) || fb.goalkeepers || fb.goalkeeper || '';
-    out.starters_positions = positionsObject(first(raw, ['starters_positions', 'startersPositions', 'lineup_positions', 'lineupPositions']));
+    /* Dettaglio giocatori YC Hub: players[] con appeared/started/minuti/
+       gol/assist/cartellini/positionPlayed. */
+    const appPlayers = Array.isArray(raw.players) ? raw.players.filter(isObj) : [];
+    const namesWhere = fn => appPlayers.filter(fn).map(personName).filter(Boolean);
+    const cardsWhere = key => appPlayers.filter(pl => (asNumber(pl[key]) || 0) > 0)
+      .map(pl => { const n = personName(pl), c = asNumber(pl[key]) || 0; return c > 1 ? `${n} x${c}` : n; })
+      .filter(Boolean).join(', ');
+    out.yellow_cards = nameList(first(raw, ['yellow_cards', 'yellowCards', 'yellows'])) || cardsWhere('yellowCards') || fb.yellow_cards || '';
+    out.red_cards = nameList(first(raw, ['red_cards', 'redCards', 'reds'])) || cardsWhere('redCards') || fb.red_cards || '';
+    const gkNames = namesWhere(pl => /^GK/i.test(asText(pl.positionPlayed || pl.position_played || pl.position)));
+    out.goalkeepers = nameList(first(raw, ['goalkeepers', 'goalkeeper', 'gk'])) ||
+      (gkNames.length === 1 && ga != null ? `${gkNames[0]} (${ga})` : gkNames.join(', ')) ||
+      fb.goalkeepers || fb.goalkeeper || '';
+    const lineupRaw = formationObj ? formationObj.lineup : first(raw, ['lineup_positions', 'lineupPositions']);
+    out.starters_positions = positionsObject(first(raw, ['starters_positions', 'startersPositions']) || (isObj(lineupRaw) ? lineupRaw : null));
     if (!Object.keys(out.starters_positions).length) out.starters_positions = positionsObject(fb.starters_positions);
     out.starters = personArray(raw.starters);
+    if (!out.starters.length) out.starters = namesWhere(pl => pl.started);
+    if (!out.starters.length && Array.isArray(lineupRaw)) out.starters = personArray(lineupRaw);
     if (!out.starters.length) out.starters = personArray(fb.starters);
     if (!out.starters.length && Object.keys(out.starters_positions).length) out.starters = Object.values(out.starters_positions);
     out.substitutes_in = personArray(first(raw, ['substitutes_in', 'substitutesIn', 'subs_in', 'subsIn']));
+    if (!out.substitutes_in.length) out.substitutes_in = namesWhere(pl => pl.appeared && !pl.started);
     if (!out.substitutes_in.length) out.substitutes_in = personArray(fb.substitutes_in);
+    const benchNames = formationObj ? personArray(formationObj.bench) : [];
     out.substitutes_unused = personArray(first(raw, ['substitutes_unused', 'substitutesUnused', 'unused_substitutes', 'unusedSubstitutes']));
+    if (!out.substitutes_unused.length) {
+      out.substitutes_unused = benchNames.filter(n => !out.starters.includes(n) && !out.substitutes_in.includes(n));
+    }
     if (!out.substitutes_unused.length) out.substitutes_unused = personArray(fb.substitutes_unused);
-    out.bench_details = Array.isArray(first(raw, ['bench_details', 'benchDetails'])) ? first(raw, ['bench_details', 'benchDetails']) : (fb.bench_details || []);
+    out.bench_details = Array.isArray(first(raw, ['bench_details', 'benchDetails'])) ? first(raw, ['bench_details', 'benchDetails'])
+      : appPlayers.length ? appPlayers.filter(pl => !pl.started).map(pl => ({
+          player: personName(pl), subbed_in: !!pl.appeared,
+          position_played: asText(pl.positionPlayed || pl.position_played) || null
+        })).filter(x => x.player)
+      : (fb.bench_details || []);
     out.lineup = personArray(raw.lineup);
+    if (!out.lineup.length) out.lineup = namesWhere(pl => pl.appeared);
     if (!out.lineup.length) out.lineup = personArray(fb.lineup);
     if (!out.lineup.length) out.lineup = [...out.starters, ...out.substitutes_in];
     const rawSubs = first(raw, ['sub_matches', 'subMatches']);
@@ -398,7 +496,8 @@
     const byDateOpp = new Map();
     fb.forEach(m => {
       if (!m || !m.date) return;
-      [m.opponent_id, m.opponent, m.opponent_name].filter(Boolean).forEach(opp => byDateOpp.set(`${m.date}|${String(opp).toLowerCase()}`, m));
+      [m.opponent_id, m.opponent, m.opponent_name, m.opponent_key, m.opponentKey].filter(Boolean)
+        .forEach(opp => byDateOpp.set(`${m.date}|${String(opp).toLowerCase()}`, m));
     });
     const seen = new Set(), out = [];
     rows.forEach(row => {
@@ -407,13 +506,33 @@
       let matchFallback = ids.map(id => byId.get(id)).find(Boolean);
       if (!matchFallback) {
         const d = dateOnly(first(row, ['date', 'start_date', 'startDate', 'starts_at', 'startsAt']));
-        const opp = isObj(row.opponent) ? (row.opponent.id || row.opponent.name) : first(row, ['opponent_id', 'opponentId', 'opponent_name', 'opponentName', 'opponent']);
+        const opp = isObj(row.opponent) ? (row.opponent.id || row.opponent.name) : first(row, ['opponent_id', 'opponentId', 'opponent_key', 'opponentKey', 'opponent_name', 'opponentName', 'opponent']);
         if (d && opp) matchFallback = byDateOpp.get(`${d}|${String(opp).toLowerCase()}`);
       }
       const m = normalizeMatch(row, matchFallback);
       if (m && !seen.has(m.id)) { seen.add(m.id); out.push(m); }
     });
-    return out.length ? out : null;
+    if (!out.length) return null;
+    /* Fallback storico: finche' l'import in app non e' completo, le partite
+       storiche assenti dalla risposta app restano visibili (l'app vince su
+       quelle presenti; una cancellazione via /events le rimuove comunque
+       in buildMergedMatches). Senza questo, una risposta app con sole
+       partite nuove faceva sparire tutto lo storico dal sito. */
+    const appKeys = new Set();
+    out.forEach(m => {
+      appKeys.add(String(m.id));
+      [m.opponent_id, m.opponent_name].filter(Boolean)
+        .forEach(opp => appKeys.add(`${m.date}|${String(opp).toLowerCase()}`));
+    });
+    fb.forEach(m => {
+      if (!m || !m.date || seen.has(String(m.id))) return;
+      const keys = [String(m.id), ...[m.opponent_id, m.opponent, m.opponent_name].filter(Boolean)
+        .map(opp => `${m.date}|${String(opp).toLowerCase()}`)];
+      if (keys.some(k => appKeys.has(k))) return;
+      const hist = normalizeMatch(m, m);
+      if (hist) { hist.source = 'fallback'; seen.add(hist.id); out.push(hist); }
+    });
+    return out;
   }
 
   function fetchHubAppEvents() {
@@ -718,10 +837,37 @@
 
   function loadPlayers() {
     if (!playersPromise) {
-      playersPromise = Promise.all([fetchApi('roster'), fetchRaw('players')]).then(([payload, fallback]) => {
+      playersPromise = Promise.all([fetchApi('roster'), fetchRaw('players')]).then(async ([payload, fallback]) => {
         const roster = normalizeRoster(payload, fallback);
         sources.players = roster ? 'app' : 'fallback';
-        return roster || (Array.isArray(fallback) ? fallback.map(p => normalizePlayer(p, p)).filter(Boolean) : []);
+        if (roster) return roster;
+        /* Roster assente/parziale: rosa storica, ma eta' (e foto/origine con
+           opt-in) dai record app presenti o da /api/public/ages, come prima
+           della fase 2. Mai data di nascita: solo eta' gia' calcolata. */
+        const base = Array.isArray(fallback) ? fallback.map(p => normalizePlayer(p, p)).filter(Boolean) : [];
+        const rows = extractArray(payload, ['players', 'roster', 'members']) || [];
+        let ageRows = rows;
+        if (!rows.some(r => isObj(r) && asNumber(r.age) != null)) {
+          const agesPayload = await fetchApi('ages').catch(() => null);
+          ageRows = extractArray(agesPayload, ['players', 'ages']) || rows;
+        }
+        const fbList = Array.isArray(fallback) ? fallback : [];
+        const fbById = new Map(fbList.filter(x => x && x.id != null).map(x => [String(x.id), x]));
+        const byBaseId = new Map(base.map(x => [String(x.id), x]));
+        ageRows.forEach(row => {
+          if (!isObj(row)) return;
+          const fb = fallbackPlayerFor(row, fbList, fbById);
+          const target = fb ? byBaseId.get(String(fb.id)) : null;
+          if (!target) return;
+          const age = asNumber(row.age);
+          if (age != null && age >= 0 && age < 120) target.age = Math.floor(age);
+          const photo = asText(first(row, ['photo', 'photo_url', 'photoUrl']));
+          if (photo) target.photo = photo;
+          if (has(row, 'hometown') || has(row, 'originPlace')) {
+            target.hometown = asText(first(row, ['hometown', 'originPlace', 'origin_place']));
+          }
+        });
+        return base;
       });
     }
     return playersPromise;
@@ -730,7 +876,7 @@
   function loadStats() {
     if (!statsPromise) {
       statsPromise = Promise.all([fetchApi('stats'), fetchRaw('stats')]).then(([payload, fallback]) => {
-        const stats = normalizeStats(payload);
+        const stats = normalizeStats(payload, fallback);
         sources.stats = stats ? 'app' : 'fallback';
         return stats || (isObj(fallback) ? fallback : {});
       });
@@ -805,7 +951,8 @@
     const name = names[lang] || names.ja || (m && m.opponent_name) || oppId || 'Opponent';
     const latin = names.en || names.it || (String(name).replace(/[^\x00-\x7F]/g, '').trim()) || name;
     const avatar = avatarUrl(oppId, latin);
-    return { name, logo: (o && o.logo) || avatar, avatar };
+    const appLogo = m && (m.opponent_logo_url || m.opponentLogoUrl);
+    return { name, logo: appLogo || (o && o.logo) || avatar, avatar };
   }
   const logoImg = (src, alt, fallback) => `<img src="${YC.escapeHtml(src)}" alt="${YC.escapeHtml(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${fallback || ''}'">`;
 
@@ -1081,6 +1228,10 @@
     competitionList,
     competitionLabel,
     normalizeStandings,
+    normalizeRoster,
+    normalizeStats,
+    normalizeMatches,
+    normalizeMatch,
     normCat,
     catBadge,
     fmtDate,

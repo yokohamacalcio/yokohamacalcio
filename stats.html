@@ -27,10 +27,10 @@
 <link rel="apple-touch-icon" href="./immagini/logo.png?v=2">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261228c">
-<link rel="stylesheet" href="site-extras.css?v=20261228c">
-<script src="js/common.js?v=20261228c"></script>
-<script src="js/data.js"></script>
+<link rel="stylesheet" href="style.css?v=20261228d">
+<link rel="stylesheet" href="site-extras.css?v=20261228d">
+<script src="js/common.js?v=20261228d"></script>
+<script src="js/data.js?v=20261228d"></script>
 
 <style>
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; }
@@ -155,7 +155,6 @@
 </div></section>
 
 <main class="section" style="padding-top: 10px;"><div class="container">
-  <p class="context-links">2027シーズンは<a href="kanagawa-league.html">神奈川県リーグ3部</a>・<a href="yokohama-league.html">横浜市リーグ3部</a>・<a href="matches.html?competition=yokohama_cup&amp;season=2027">横浜市民大会</a>の成績を掲載しています。<a href="matches.html">試合日程・結果と得点者</a>、<a href="players.html">選手名鑑・メンバー一覧</a>、<a href="join.html">メンバー募集・体験参加の案内</a>もご覧ください。</p>
   <div class="toolbar">
     <label for="season" style="font-weight:700;color:var(--dark-navy)"><i class="fas fa-calendar-alt"></i> <span data-i18n="s.season"></span></label>
     <select id="season"></select>
@@ -200,18 +199,17 @@ YC.register({
 YC.boot({ title: { ja: '成績・スタッツ (Statistics) | Yokohama Calcio', it: 'Statistiche & Rendimento | Yokohama Calcio', en: 'Team & Player Statistics | Yokohama Calcio' } });
 
 const esc = YC.escapeHtml, t = k => YC.t(k), D = () => YC.data;
-let M = [], P = [], OPP = {}, STAND = {}, API_STATS = {}, STATS_DOC = {}, COMPS = [], ready = false;
+let M = [], P = [], OPP = {}, STAND = {}, API_STATS = {}, STATS_DOC = {}, ready = false;
 const query = new URLSearchParams(location.search);
-let ui = { season: query.get('season') || String(YC.todayJST().slice(0, 4)), comp: query.get('competition') || query.get('comp') || 'all' };
+/* ?competition=<id> (pagine lega) -> categoria originale: filtri visibili
+   invariati (tutte / campionato / coppa / amichevoli), come prima. */
+const compFromQuery = v => ({ kanagawa_league: 'league', yokohama_league: 'league', league: 'league',
+  yokohama_cup: 'cup', samukawa_pres_cup: 'cup', cup: 'cup', tournament: 'cup', friendly: 'friendly' })[v] || 'all';
+let ui = { season: query.get('season') || String(YC.todayJST().slice(0, 4)), comp: compFromQuery(query.get('competition') || query.get('comp')) };
 const expanded = {};
 
 const seasonMatches = () => M.filter(m => m.status === 'past' && (ui.season === 'all' || String(m.date).slice(0, 4) === ui.season)).sort((a, b) => a.date.localeCompare(b.date));
-const compMatches = () => seasonMatches().filter(m => ui.comp === 'all' || m.competition_id === ui.comp || (['league', 'cup', 'friendly', 'tournament'].includes(ui.comp) && D().normCat(m.category) === ui.comp));
-const competitionById = id => COMPS.find(c => c.id === id);
-const competitionLabel = (id, short) => {
-  const c = competitionById(id);
-  return c ? D().competitionLabel(c, YC.lang(), short) : (id === 'all' ? t('s.comp_total') : id);
-};
+const compMatches = () => seasonMatches().filter(m => ui.comp === 'all' || D().normCat(m.category) === ui.comp);
 
 /* Parser avanzato per estrarre il nome e la quantità (es. "Giocatore (x2)", "Giocatore (2)", "Giocatore x2") */
 function entries(text) {
@@ -425,48 +423,32 @@ function renderForm(list) {
 }
 
 function renderRecord(sm, cm) {
-  const ids = [...new Set([...COMPS.map(c => c.id), ...sm.map(m => m.competition_id).filter(Boolean)])];
-  const rows = ids.map(c => ({ c, r: tally(sm.filter(m => m.competition_id === c || (!m.competition_id && D().normCat(m.category) === c))) }))
-    .filter(x => x.r.p > 0 || ui.comp === x.c);
+  const rows = [['friendly', 'row_friendly'], ['league', 'row_league'], ['cup', 'row_cup']].map(([c, k]) => ({ c, k, r: tally(sm.filter(m => D().normCat(m.category) === c)) })).filter(x => x.r.p > 0 || ui.comp === x.c);
   const tot = tally(sm);
   const th = ['th_cat', 'th_p', 'th_w', 'th_d', 'th_l', 'th_gf', 'th_ga', 'th_win'].map((k, i) => `<th class="${i ? '' : 'left'}">${t('s.' + k)}</th>`).join('');
   const tr = (label, r, hl) => `<tr class="${hl ? 'hl' : ''}"><td class="left"><b>${label}</b></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td><b>${r.win}%</b></td></tr>`;
-  document.getElementById('recordBox').innerHTML = `<table class="stats-table"><thead><tr>${th}</tr></thead><tbody>${rows.map(x => tr(esc(competitionLabel(x.c)), x.r, ui.comp === x.c)).join('')}${tr(t('s.row_total'), tot, ui.comp === 'all')}</tbody></table>`;
+  document.getElementById('recordBox').innerHTML = `<table class="stats-table"><thead><tr>${th}</tr></thead><tbody>${rows.map(x => tr(t('s.' + x.k), x.r, ui.comp === x.c)).join('')}${tr(t('s.row_total'), tot, ui.comp === 'all')}</tbody></table>`;
   const dr = (label, r, hl) => `<tr class="${hl ? 'hl' : ''}"><td class="left"><b>${label}</b></td><td>${r.y}</td><td>${r.rd}</td><td>${r.p ? ((r.y + r.rd) / r.p).toFixed(1) : '0.0'}</td></tr>`;
-  document.getElementById('discBox').innerHTML = `<table class="stats-table"><thead><tr><th class="left">${t('s.th_cat')}</th><th>${t('s.th_y')}</th><th>${t('s.th_r')}</th><th>${t('s.th_avg')}</th></tr></thead><tbody>${rows.map(x => dr(esc(competitionLabel(x.c)), x.r, ui.comp === x.c)).join('')}${dr(t('s.row_total'), tot, ui.comp === 'all')}</tbody></table>`;
+  document.getElementById('discBox').innerHTML = `<table class="stats-table"><thead><tr><th class="left">${t('s.th_cat')}</th><th>${t('s.th_y')}</th><th>${t('s.th_r')}</th><th>${t('s.th_avg')}</th></tr></thead><tbody>${rows.map(x => dr(t('s.' + x.k), x.r, ui.comp === x.c)).join('')}${dr(t('s.row_total'), tot, ui.comp === 'all')}</tbody></table>`;
 }
 
 function renderStandings() {
   const panel = document.getElementById('standingsPanel'), box = document.getElementById('standingsBox');
-  const leagueIds = ['kanagawa_league', 'yokohama_league'];
-  const show = ui.comp === 'all' || ui.comp === 'league' || leagueIds.includes(ui.comp);
-  panel.style.display = show ? '' : 'none';
-  if (!show) { box.innerHTML = ''; return; }
-  const apiEntries = D().normalizeStandings(STATS_DOC.standings);
-  const fallbackEntries = D().normalizeStandings(STAND);
+  panel.style.display = (ui.comp === 'cup' || ui.comp === 'friendly') ? 'none' : '';
+  if (panel.style.display === 'none') { box.innerHTML = ''; return; }
+  /* Dati classifica nella forma nuova (per lega) o storica: si mostra solo
+     se esistono squadre reali, con l'aspetto originale del pannello.
+     Nessun pannello vuoto aggiuntivo per le leghe 2027. */
   const byKey = new Map();
-  fallbackEntries.forEach(e => byKey.set(`${e.season}|${e.competition_id}`, e));
-  apiEntries.forEach(e => byKey.set(`${e.season}|${e.competition_id}`, e));
-  let entries = [...byKey.values()].filter(e =>
-    (ui.season === 'all' || e.season === ui.season) &&
-    (ui.comp === 'all' || ui.comp === 'league' || e.competition_id === ui.comp));
-  /* 2027: due classifiche separate anche prima dei dati ufficiali, ma vuote e
-     dichiarate come non ancora disponibili. Nessuna squadra inventata. */
-  if (ui.season === 'all' || ui.season === '2027') {
-    leagueIds.forEach(id => {
-      if ((ui.comp === 'all' || ui.comp === 'league' || ui.comp === id) &&
-          !entries.some(e => e.season === '2027' && e.competition_id === id)) {
-        entries.push({ season: '2027', competition_id: id, league_name: competitionLabel(id), teams: [] });
-      }
-    });
-  }
-  entries.sort((a, b) => String(b.season).localeCompare(String(a.season)) ||
-    leagueIds.indexOf(a.competition_id) - leagueIds.indexOf(b.competition_id));
+  D().normalizeStandings(STAND).forEach(e => byKey.set(`${e.season}|${e.competition_id}`, e));
+  D().normalizeStandings(STATS_DOC.standings).forEach(e => byKey.set(`${e.season}|${e.competition_id}`, e));
+  const entries = [...byKey.values()]
+    .filter(e => e.teams.length && (ui.season === 'all' || e.season === ui.season))
+    .sort((a, b) => String(b.season).localeCompare(String(a.season)));
   if (!entries.length) { box.innerHTML = `<p class="empty">${t('s.no_standings')}</p>`; return; }
   box.innerHTML = entries.map(entry => {
-    const title = entry.league_name || competitionLabel(entry.competition_id) || t('s.standings');
-    const heading = `<p class="sub-title" style="margin-top:0">${esc(title)} <small>(${esc(entry.season)})</small></p>`;
-    if (!entry.teams.length) return heading + `<p class="empty">${t('s.standings_pending')}</p>`;
+    const heading = entry.league_name
+      ? `<p class="sub-title" style="margin-top:0">${esc(entry.league_name)} <small>(${esc(entry.season)})</small></p>` : '';
     return heading + `<div class="stats-table-wrapper"><table class="stats-table"><thead><tr><th>${t('s.pos')}</th><th class="left">${t('s.team')}</th><th>${t('s.th_p')}</th><th>${t('s.th_w')}</th><th>${t('s.th_d')}</th><th>${t('s.th_l')}</th><th>${t('s.th_gf')}</th><th>${t('s.th_ga')}</th><th>${t('s.gd')}</th><th>${t('s.pts')}</th></tr></thead><tbody>` +
       entry.teams.map((x, i) => `<tr class="${/yokohama\s*calcio|ヨコハマ・?カルチョ/i.test(x.team) ? 'hl' : ''}"><td><b>${i + 1}</b></td><td class="left">${esc(x.team)}</td><td>${x.played}</td><td>${x.wins}</td><td>${x.draws}</td><td>${x.losses}</td><td>${x.gf}</td><td>${x.ga}</td><td>${x.gd > 0 ? '+' + x.gd : x.gd}</td><td><b>${x.pts}</b></td></tr>`).join('') + '</tbody></table></div>';
   }).join('');
@@ -526,10 +508,11 @@ function aggregateFromStats(playersMap) {
   return A;
 }
 function renderRankings(list) {
-  const byComp = STATS_DOC.by_competition && STATS_DOC.by_competition[ui.comp];
-  const useApi = byComp && Object.keys(byComp.players || {}).length &&
-    (!byComp.season || ui.season === 'all' || String(byComp.season) === ui.season);
-  const A = useApi ? aggregateFromStats(byComp.players) : aggregate(list), V = Object.values, n = list.length;
+  /* Totali personali dall'app solo per vista completa (tutte le stagioni e
+     categorie); con filtri attivi si ricalcola dalle partite, come prima. */
+  const useApi = ui.season === 'all' && ui.comp === 'all' &&
+    API_STATS && Object.keys(API_STATS).length;
+  const A = useApi ? aggregateFromStats(API_STATS) : aggregate(list), V = Object.values, n = list.length;
   const byN = (a, b) => b.n - a.n || ((b.p && b.p.caps) || 0) - ((a.p && a.p.caps) || 0);
   const unit = u => o => `${o.n} ${t(u)}`;
   const gkRows = V(A.gk).filter(o => !o.p || o.p.role === 'gk').map(o => Object.assign(o, { avg: o.played ? o.n / o.played : 0 }));
@@ -547,13 +530,10 @@ function renderRankings(list) {
 function renderControls() {
   const years = [...new Set([
     ...M.map(m => String(m.date).slice(0, 4)),
-    ...COMPS.map(c => String(c.season || '')).filter(y => /^\d{4}$/.test(y)),
-    ...Object.keys(STAND || {}),
-    YC.todayJST().slice(0, 4), '2027'
+    ...Object.keys(STAND || {}).filter(y => /^\d{4}$/.test(y))
   ])].sort().reverse();
   document.getElementById('season').innerHTML = `<option value="all" ${ui.season === 'all' ? 'selected' : ''}>${t('s.all_seasons')}</option>` + years.map(y => `<option value="${y}" ${ui.season === y ? 'selected' : ''}>${y}</option>`).join('');
-  const ids = ['all', ...COMPS.map(c => c.id)];
-  document.getElementById('compPills').innerHTML = ids.map(c => `<button type="button" class="pill ${ui.comp === c ? 'active' : ''}" data-comp="${esc(c)}">${esc(c === 'all' ? t('s.comp_total') : competitionLabel(c, true))}</button>`).join('');
+  document.getElementById('compPills').innerHTML = ['all', 'league', 'cup', 'friendly'].map(c => `<button type="button" class="pill ${ui.comp === c ? 'active' : ''}" data-comp="${c}">${t('s.comp_' + c)}</button>`).join('');
 }
 
 function render() {
@@ -568,18 +548,14 @@ document.addEventListener('click', e => {
 });
 document.getElementById('season').addEventListener('change', e => { ui.season = e.target.value; Object.keys(expanded).forEach(k => delete expanded[k]); render(); });
 
-YC.data.load(['matches', 'players', 'stats', 'opponents', 'competitions', 'standings']).then(d => {
+YC.data.load(['matches', 'players', 'stats', 'opponents', 'standings']).then(d => {
   M = Array.isArray(d.matches) ? d.matches : []; P = Array.isArray(d.players) ? d.players : []; OPP = d.opponents || {}; STAND = d.standings || {};
   STATS_DOC = d.stats || {}; API_STATS = STATS_DOC.players || {};
-  COMPS = D().competitionList(
-    Array.isArray(STATS_DOC.competitions) && STATS_DOC.competitions.length ? STATS_DOC.competitions : d.competitions,
-    M);
   /* /api/public/stats è la fonte dei totali personali; la pagina ricalcola solo
      i filtri stagione/categoria dalle partite. Se la rosa non porta caps, usa stats. */
   P.forEach(p => { if (!p.caps && API_STATS[p.id]) p.caps = API_STATS[p.id].caps || 0; });
-  const years = [...new Set([...M.map(m => String(m.date).slice(0, 4)), ...COMPS.map(c => String(c.season || '')), '2027'])];
-  if (!query.get('season') && ['kanagawa_league', 'yokohama_league', 'yokohama_cup'].includes(ui.comp)) ui.season = '2027';
-  else if (ui.season !== 'all' && !years.includes(ui.season)) ui.season = 'all';
+  const years = [...new Set(M.map(m => String(m.date).slice(0, 4)))];
+  if (ui.season !== 'all' && !years.includes(ui.season)) ui.season = 'all';
   ready = true; render();
 });
 document.addEventListener('yc:langchange', () => ready && render());
