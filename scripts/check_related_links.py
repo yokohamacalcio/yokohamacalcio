@@ -1,28 +1,108 @@
 #!/usr/bin/env python3
-"""Fail if SEO related-links render as raw/unstyled anchors on any page."""
+"""Anti-regressione: niente sezione/blocco di link correlati sul sito.
+
+Luca ha chiesto di eliminare la sezione dedicata da tutte le pagine.
+I link interni SEO restano contestuali nei contenuti (.context-links)
+e nel footer (js/common.js). Questo controllo FALLISCE se:
+- ricompare un blocco/nav dedicato (etichetta, classi o separatori grezzi);
+- il CSS dedicato ricompare in site-extras.css o negli <style> inline;
+- site-extras.css / js/common.js sono linkati senza ?v= (cache vecchia)
+  o con versioni incoerenti tra pagine;
+- spariscono i link contestuali attesi da una pagina;
+- il footer perde i link principali o quelli alle pagine lega;
+- generate_seo.py perde la guardia che impedisce di reintrodurre il blocco.
+"""
 import glob
+import os
 import re
 import sys
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
 errors = []
-css = open("site-extras.css", encoding="utf-8").read()
-for needle in [".related-links a", ".related-links a:visited", "a:visited"]:
-    if needle not in css:
-        errors.append(f"site-extras.css missing {needle}")
 
-for path in sorted(glob.glob("*.html")):
-    html = open(path, encoding="utf-8").read()
-    if 'style="padding:24px 16px;text-align:center;line-height:2"' in html:
-        errors.append(f"{path}: raw inline related-links nav remains")
-    if re.search(r"</a>\s*｜\s*<a\s", html):
-        errors.append(f"{path}: visible raw separator between anchors")
-    for nav in re.findall(r'<nav[^>]*aria-label="関連ページ"[^>]*>', html):
-        if "related-links" not in nav and "league-links" not in nav:
-            errors.append(f"{path}: related nav without styled class: {nav}")
-    if "related-links" in html and "site-extras.css" not in html:
-        errors.append(f"{path}: related-links without site-extras.css")
+FORBIDDEN = [
+    '関連ページ',
+    'related-links',
+    'related-sep',
+    'league-links',
+    'style="padding:24px 16px;text-align:center;line-height:2"',
+]
+
+# Link interni contestuali che devono restare nell'HTML statico di ogni
+# pagina, cosi' i crawler li vedono senza JavaScript.
+EXPECTED_LINKS = {
+    'index.html': ['join.html', 'matches.html', 'contact.html?type=sponsor'],
+    'about.html': ['join.html', 'matches.html', 'contact.html?type=sponsor'],
+    'contact.html': ['join.html', 'faq.html', 'matches.html'],
+    'faq.html': ['join.html', 'contact.html'],
+    'join.html': ['faq.html', 'matches.html', 'contact.html'],
+    'matches.html': ['kanagawa-league.html', 'yokohama-league.html',
+                     'matches.html?competition=yokohama_cup', 'stats.html',
+                     'join.html', 'contact.html?type=match'],
+    'players.html': ['join.html', 'stats.html', 'matches.html'],
+    'stats.html': ['kanagawa-league.html', 'yokohama-league.html',
+                   'matches.html?competition=yokohama_cup', 'matches.html',
+                   'players.html', 'join.html'],
+    'kanagawa-league.html': ['matches.html?competition=kanagawa_league',
+                             'stats.html?competition=kanagawa_league',
+                             'yokohama-league.html',
+                             'matches.html?competition=yokohama_cup'],
+    'yokohama-league.html': ['matches.html?competition=yokohama_league',
+                             'stats.html?competition=yokohama_league',
+                             'kanagawa-league.html',
+                             'matches.html?competition=yokohama_cup'],
+}
+
+css_versions, js_versions = set(), set()
+
+for path in sorted(glob.glob('*.html')):
+    html = open(path, encoding='utf-8').read()
+    for needle in FORBIDDEN:
+        if needle in html:
+            errors.append(f'{path}: forbidden related-links block marker: {needle!r}')
+    if re.search(r'</a>\s*｜\s*<a\s', html):
+        errors.append(f'{path}: visible raw separator between anchors')
+    for asset, versions in (('site-extras.css', css_versions),
+                            ('js/common.js', js_versions)):
+        for ref in re.findall(re.escape(asset) + r'(\?v=[^"\']*)?', html):
+            if not ref:
+                errors.append(f'{path}: {asset} linked without ?v= cache-busting')
+            else:
+                versions.add(ref)
+    for href in EXPECTED_LINKS.get(path, []):
+        pattern = re.escape(href).replace('&', r'(&amp;|&)')
+        if not re.search(r'href="' + pattern, html):
+            errors.append(f'{path}: missing contextual internal link: {href}')
+
+if len(css_versions) > 1:
+    errors.append(f'inconsistent site-extras.css versions: {sorted(css_versions)}')
+if len(js_versions) > 1:
+    errors.append(f'inconsistent js/common.js versions: {sorted(js_versions)}')
+
+css = open('site-extras.css', encoding='utf-8').read()
+for needle in FORBIDDEN:
+    if needle in css:
+        errors.append(f'site-extras.css: forbidden related-links marker: {needle!r}')
+for needle in ['a:visited', '.context-links a']:
+    if needle not in css:
+        errors.append(f'site-extras.css missing {needle}')
+
+common = open('js/common.js', encoding='utf-8').read()
+for needle in FORBIDDEN:
+    if needle in common:
+        errors.append(f'js/common.js: forbidden related-links marker: {needle!r}')
+for href in ['about.html', 'players.html', 'stats.html', 'matches.html',
+             'kanagawa-league.html', 'yokohama-league.html',
+             'join.html', 'faq.html', 'privacy.html']:
+    if f'href="{href}"' not in common:
+        errors.append(f'js/common.js footer missing link: {href}')
+
+generator = open('scripts/generate_seo.py', encoding='utf-8').read()
+if 'def ensure_no_related_section' not in generator:
+    errors.append('scripts/generate_seo.py: missing ensure_no_related_section guard')
 
 if errors:
-    print("\n".join(errors))
+    print('\n'.join(errors))
     sys.exit(1)
-print("related links styled on all pages")
+print('OK: no related-links section; contextual/footer internal links present; assets versioned')

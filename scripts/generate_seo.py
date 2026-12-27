@@ -773,6 +773,36 @@ def build_calendar(matches, trainings, locations, opponents):
     return '\r\n'.join(ics_fold(l) for l in lines) + '\r\n'
 
 
+
+# ============================================================
+# GUARDIA: NIENTE SEZIONE LINK CORRELATI
+# ============================================================
+# Luca ha chiesto di eliminare la sezione dedicata da tutte le pagine:
+# i link interni restano contestuali nei contenuti e nel footer.
+# Questa guardia rimuove qualsiasi blocco/nav dedicato ricomparso
+# (vecchio template, copia-incolla) e normalizza il ?v= degli asset
+# condivisi, cosi' browser/CDN non servono CSS/JS vecchi in cache.
+# Non aggiungere qui la generazione di blocchi di link correlati.
+ASSET_VERSION = '20261228a'
+_RELATED_NAV_RE = re.compile(
+    r'\n*<nav[^>]*aria-label="関連ページ"[^>]*>.*?</nav>\n*', re.S)
+
+
+def ensure_no_related_section():
+    import glob as _glob
+    for full in sorted(_glob.glob(os.path.join(ROOT_DIR, '*.html'))):
+        with open(full, encoding='utf-8') as f:
+            content = f.read()
+        new = _RELATED_NAV_RE.sub('\n', content)
+        new = re.sub(r'(href="site-extras\.css)(\?v=[^"]*)?"',
+                     r'\1?v=' + ASSET_VERSION + '"', new)
+        new = re.sub(r'(src="js/common\.js)(\?v=[^"]*)?"',
+                     r'\1?v=' + ASSET_VERSION + '"', new)
+        if new != content:
+            write_if_changed(os.path.basename(full), new)
+            print(f'🧹 Guardia link correlati/asset → {os.path.basename(full)}')
+
+
 # ============================================================
 # MAIN
 # ============================================================
@@ -819,5 +849,8 @@ if __name__ == '__main__':
     if matches or trainings:
         if write_if_changed('calendar.ics', build_calendar(matches, trainings, locations, opponents), newline=''):
             print('✅ calendar.ics aggiornato')
+
+    # 5) GUARDIA: mai reintrodurre la sezione link correlati
+    ensure_no_related_section()
 
     print('🎉 generate_seo.py completato.')
