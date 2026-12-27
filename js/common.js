@@ -70,6 +70,49 @@
     } catch (_) { return fallback; }
   }
 
+
+  /* ---------- analytics (predisposta, disattivata finché non configurata) ----------
+     Attivazione: imposta provider 'plausible' + domain, oppure 'ga4' + measurementId.
+     Nessun dato personale viene inviato; eventi CTA: join_click, sponsor_click, shop_click. */
+  const ANALYTICS = { provider: '', domain: '', measurementId: '' };
+  let analyticsReady = false;
+  function track(eventName) {
+    if (!analyticsReady) return;
+    try {
+      if (ANALYTICS.provider === 'plausible' && typeof global.plausible === 'function') global.plausible(eventName);
+      if (ANALYTICS.provider === 'ga4' && typeof global.gtag === 'function') global.gtag('event', eventName);
+    } catch (_) {}
+  }
+  function initAnalytics() {
+    if (analyticsReady || !ANALYTICS.provider) return;
+    if (ANALYTICS.provider === 'plausible' && ANALYTICS.domain) {
+      const sc = document.createElement('script');
+      sc.defer = true; sc.dataset.domain = ANALYTICS.domain;
+      sc.src = 'https://plausible.io/js/script.js';
+      document.head.appendChild(sc);
+      global.plausible = global.plausible || function () { (global.plausible.q = global.plausible.q || []).push(arguments); };
+      analyticsReady = true;
+    } else if (ANALYTICS.provider === 'ga4' && /^G-[A-Z0-9]+$/i.test(ANALYTICS.measurementId)) {
+      const sc = document.createElement('script');
+      sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ANALYTICS.measurementId);
+      document.head.appendChild(sc);
+      global.dataLayer = global.dataLayer || [];
+      global.gtag = function () { global.dataLayer.push(arguments); };
+      global.gtag('js', new Date());
+      global.gtag('config', ANALYTICS.measurementId, { anonymize_ip: true });
+      analyticsReady = true;
+    }
+    if (!analyticsReady) return;
+    document.addEventListener('click', e => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      const href = String(a.getAttribute('href') || '').toLowerCase();
+      if (href.includes('designstore.jp') || href.includes('#shop')) track('shop_click');
+      else if (href.includes('sponsor') || href.includes('#sponsors')) track('sponsor_click');
+      else if (href.includes('join.html') || href.includes('type=trial')) track('join_click');
+    }, true);
+  }
+
   /* ---------- header + footer ---------- */
   const CONTACT = 'contact.html';
   const TRIAL = 'contact.html?type=trial';
@@ -82,6 +125,7 @@
     <div class="top-bar-social">
       <a href="https://x.com/yokohamacalcio" target="_blank" rel="noopener" aria-label="X"><i class="fab fa-x-twitter"></i></a>
       <a href="https://instagram.com/yokohamacalcio" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+      <a href="https://www.threads.net/@yokohamacalcio" target="_blank" rel="noopener" aria-label="Threads"><i class="fab fa-threads"></i></a>
       <a href="https://youtube.com/@yokohamacalcio?si=NBPkZ0qFxFVrOIof" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
     </div>
     <div class="lang-switcher">
@@ -146,6 +190,7 @@
     <div class="footer-social">
       <a href="https://x.com/yokohamacalcio" target="_blank" rel="noopener" aria-label="X"><i class="fab fa-x-twitter"></i></a>
       <a href="https://instagram.com/yokohamacalcio" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+      <a href="https://www.threads.net/@yokohamacalcio" target="_blank" rel="noopener" aria-label="Threads"><i class="fab fa-threads"></i></a>
       <a href="https://youtube.com/@yokohamacalcio?si=NBPkZ0qFxFVrOIof" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
     </div>
   </div>
@@ -227,7 +272,7 @@
   function boot(cfg) {
     state.cfg = cfg || {};
     const run = () => {
-      initMenus(); initScrollTop(); initCta();
+      initAnalytics(); initMenus(); initScrollTop(); initCta();
       const y = document.getElementById('currentYear'); if (y) y.textContent = new Date().getFullYear();
       document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
       setLang(state.lang);
@@ -236,7 +281,7 @@
   }
 
   function emitLang(l) { if (!LANGS.includes(l)) return; state.lang = l; store('preferred_lang', l); document.documentElement.lang = l; localizeAria(); renderCta(); document.dispatchEvent(new CustomEvent('yc:langchange', { detail: l })); }
-  function legacyInit() { initMenus(); initScrollTop(); initCta(); const y = document.getElementById('currentYear'); if (y) y.textContent = new Date().getFullYear(); }
+  function legacyInit() { initAnalytics(); initMenus(); initScrollTop(); initCta(); const y = document.getElementById('currentYear'); if (y) y.textContent = new Date().getFullYear(); }
 
-  global.YC = { getInitialLang: () => state.lang, emitLang, setLanguage: emitLang, init: legacyInit, LANGS, lang, t, register, setLang, applyI18n, mountHeader, mountFooter, boot, cleanStr, escapeHtml, todayJST, fetchJson };
+  global.YC = { getInitialLang: () => state.lang, emitLang, setLanguage: emitLang, init: legacyInit, LANGS, lang, t, register, setLang, applyI18n, mountHeader, mountFooter, boot, track, ANALYTICS, cleanStr, escapeHtml, todayJST, fetchJson };
 })(window);
