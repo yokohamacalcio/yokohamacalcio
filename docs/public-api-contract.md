@@ -5,9 +5,13 @@
 Il sito (`js/data.js`) legge **questa** forma, non solo quella storica sotto:
 
 - `/roster` → `{players:[{id, number, name, nameKana, nameRomaji, position,
-  age, originPlace, hometown, photoUrl}]}`. Niente `role`: il gruppo
+  age, originPlace, hometown, hometown_i18n, photoUrl}]}`. Niente `role`: il gruppo
   GK/DF/MF/FW si deriva da `position`. `hometown`/`originPlace` sono `null`
-  senza opt-in privacy: il sito non li riempie dal fallback. Se il roster è
+  senza opt-in privacy: il sito non li riempie dal fallback.
+  `hometown_i18n {ja,it,en,es}` è la provenienza strutturata da mostrare
+  (traduzioni admin/dizionario app, fallback giapponese): la pagina
+  giocatori mostra la lingua selezionata, poi `ja`, poi lo scalare
+  `hometown` tradotto dal dizionario sito (slug o testo giapponese). Se il roster è
   assente/parziale (<11), rosa storica + età da roster parziale o `/ages`.
 - `/stats` → `{players:[{id, number, name, appearances, starts, minutes,
   goals, assists, yellowCards, redCards, mvps, gkMatches, gkConceded,

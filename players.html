@@ -294,10 +294,26 @@ function getLeadershipRole(p) {
 }
 
 function hometown(code, lang) {
-  const c = String(code || '').toLowerCase().trim();
+  const raw = String(code || '').trim();
+  const c = raw.toLowerCase();
   if (FOREIGN[c]) return FOREIGN[c][lang];
-  if (JA_PREF[c]) { if (lang === 'ja') return JA_PREF[c]; const n = c[0].toUpperCase() + c.slice(1); return c === 'tokyo' ? n : (lang === 'it' ? 'Pref. di ' + n : n + ' Pref.'); }
-  return code && code !== '-' ? code : '-';
+  /* Testo giapponese inserito in app (神奈川県): riconosci la prefettura
+     anche senza slug, cosi' it/en non restano in giapponese. */
+  const slug = JA_PREF[c] ? c
+    : Object.keys(JA_PREF).find(k => JA_PREF[k] === raw || JA_PREF[k].replace(/[県府都]$/, '') === raw);
+  if (slug) { if (lang === 'ja') return JA_PREF[slug]; const n = slug[0].toUpperCase() + slug.slice(1); return slug === 'tokyo' ? n : (lang === 'it' ? 'Pref. di ' + n : n + ' Pref.'); }
+  return raw && raw !== '-' ? raw : '-';
+}
+
+/* Provenienza da mostrare: hometown_i18n dell'app nella lingua
+   selezionata, fallback giapponese, poi dizionario slug/testo. */
+function hometownLabel(p, lang) {
+  const i18n = p && p.hometown_i18n;
+  if (i18n && typeof i18n === 'object') {
+    const label = String(i18n[lang] || i18n.ja || '').trim();
+    if (label) return label;
+  }
+  return hometown(p && p.hometown, lang);
 }
 
 function surname(p, all) {
@@ -353,7 +369,9 @@ function renderKpi() {
     const h = raw.toLowerCase();
     if (!h || h === '-') return null;
     if (FOREIGN[h]) return h;
-    if (JA_PREF[h] || JA_PREF_VALUES.has(raw)) return 'japan';
+    const jaLabel = String((p.hometown_i18n && p.hometown_i18n.ja) || '').trim();
+    if (JA_PREF[h] || JA_PREF_VALUES.has(raw) || JA_PREF_VALUES.has(jaLabel)) return 'japan';
+    if (/[県府都市]$/.test(raw) || /[県府都市]$/.test(jaLabel)) return 'japan';
     return h;
   }).filter(Boolean)).size;
   const goals = P.reduce((s, p) => s + (stat(p).goals || 0), 0);
@@ -402,7 +420,7 @@ function card(p) {
   const t = YC.t;
 
   let rows = row('fas fa-user-tag', t('p.role'), `<span class="role-badge-back role-badge-${esc(p.role)}">${esc(p.position || '-')}</span>`) +
-    row('fas fa-map-marker-alt', t('p.hometown'), `<strong>${esc(hometown(p.hometown, lang))}</strong>`) +
+    row('fas fa-map-marker-alt', t('p.hometown'), `<strong>${esc(hometownLabel(p, lang))}</strong>`) +
     row('fas fa-birthday-cake', t('p.age'), `<strong>${age == null ? '-' : age + ' ' + t('p.years')}</strong>`) +
     row('fas fa-tshirt', t('p.caps'), `<strong class="stats-highlight">${n('caps')}<span class="sub-stat-detail">(${n('starters')}/${n('subs')})</span></strong>`);
 

@@ -163,7 +163,11 @@ function loadData(api) {
     id: `player-${i + 1}`, number: i + 1,
     name: `例${i + 1}`, nameKana: `レイ${i + 1}`, nameRomaji: `Example ${i + 1}`,
     position: i === 0 ? 'GK' : i < 5 ? 'CB' : i < 9 ? 'CM' : 'ST',
-    age: 25 + i, originPlace: null, hometown: null, photoUrl: null
+    age: 25 + i, originPlace: null, hometown: null, hometown_i18n: null, photoUrl: null,
+    ...(i === 1 ? {
+      originPlace: '神奈川県', hometown: '神奈川県',
+      hometown_i18n: { ja: '神奈川県', it: 'Pref. di Kanagawa', en: 'Kanagawa Pref.', fr: 'x' },
+    } : {})
   }));
   data = loadData({
     roster: { club: 'Yokohama Calcio', updatedAt: '2027-01-01T00:00:00Z', players: appRoster },
@@ -203,6 +207,10 @@ function loadData(api) {
   assert.strictEqual(out.players[1].role, 'df', 'ruolo derivato da position CB');
   assert.strictEqual(out.players[10].role, 'fw', 'ruolo derivato da position ST');
   assert.strictEqual(out.players[0].hometown, '', 'originPlace null = privacy, niente fallback');
+  assert.strictEqual(out.players[0].hometown_i18n, null, 'hometown_i18n null = privacy');
+  assert.strictEqual(JSON.stringify(out.players[1].hometown_i18n),
+    JSON.stringify({ ja: '神奈川県', it: 'Pref. di Kanagawa', en: 'Kanagawa Pref.' }),
+    'provenienza strutturata trasportata, lingue ignote scartate');
   assert.strictEqual(out.players[0].age, 25);
   const st2 = out.stats.players['player-2'];
   assert.strictEqual(st2.caps, 2, 'fallback storico: max caps app(1)/storico, niente perdita');
@@ -226,6 +234,24 @@ function loadData(api) {
   assert.ok(appMatch.goalkeepers.includes('例1'), 'portiere da positionPlayed GK');
   assert.ok(out.matches.some(m => m.id === 'match-1'),
     'storico fallback resta se app ha solo partite nuove');
+  /* Dati partite passate per matches.html: ci sono anche se l'app invia
+     solo partite nuove. La sottosezione ultime partite NON va sul sito
+     (decisione Luca: è in app, scheda giocatore); guardia anti-regressione
+     su players.html/matches.html. */
+  const pastForCalendar = out.matches
+    .filter(m => m.status === 'past' || m.status === 'completed' || m.status === 'live')
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  assert.ok(pastForCalendar.length >= 2, 'partite passate presenti per matches.html');
+  assert.strictEqual(pastForCalendar[0].id, 'app-match-1', 'ultimo risultato in testa');
+  assert.ok(pastForCalendar.some(m => m.id === 'match-1'), 'storico passato nel calendario');
+  const playersHtml = fs.readFileSync(path.join(root, 'players.html'), 'utf8');
+  const matchesHtml = fs.readFileSync(path.join(root, 'matches.html'), 'utf8');
+  assert.ok(!playersHtml.includes('pastMatches') && !playersHtml.includes('renderPast'),
+    'niente sottosezione ultime partite in players.html (è in app)');
+  assert.ok(!matchesHtml.includes('jump_past') && !matchesHtml.includes('lastPastYm'),
+    'niente salto ultimi risultati non concordato in matches.html');
+  assert.ok(playersHtml.includes('hometownLabel') && playersHtml.includes('hometown_i18n'),
+    'provenienze tradotte restano in players.html');
 
   // 6) Roster parziale: rosa storica + eta' dai record app presenti.
   data = loadData({
