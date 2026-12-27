@@ -196,7 +196,7 @@
   </div>
   <div class="footer-col"><h4 data-i18n="nav.about_group">クラブ</h4><a href="about.html" data-i18n="nav.about">チーム紹介</a><a href="index.html#gallery" data-i18n="nav.gallery">ギャラリー</a><a href="index.html#sponsors" data-i18n="nav.sponsors">パートナー</a><a href="index.html#shop" data-i18n="nav.shop">ショップ</a></div>
   <div class="footer-col"><h4 data-i18n="nav.team_group">チーム・選手</h4><a href="players.html" data-i18n="nav.players">選手紹介</a><a href="stats.html" data-i18n="nav.stats">成績・スタッツ</a><a href="matches.html" data-i18n="nav.matches">試合日程・結果</a><a href="kanagawa-league.html" data-i18n="nav.kanagawa_league">神奈川県リーグ3部</a><a href="yokohama-league.html" data-i18n="nav.yokohama_league">横浜市リーグ3部</a></div>
-  <div class="footer-col"><h4 data-i18n="nav.join">入団・体験</h4><a href="join.html" data-i18n="nav.join_info">入団・体験のご案内</a><a href="faq.html" data-i18n="nav.faq">よくある質問</a><a href="${TRIAL}#training" data-i18n="nav.trial">体験申し込み</a><a href="privacy.html" data-i18n="footer.privacy">プライバシー</a></div>
+  <div class="footer-col"><h4 data-i18n="nav.join">入団・体験</h4><a href="join.html" data-i18n="nav.join_info">入団・体験のご案内</a><a href="faq.html" data-i18n="nav.faq">よくある質問</a><a href="${TRIAL}#training" data-i18n="nav.trial">体験申し込み</a><a href="privacy.html" data-i18n="footer.privacy">プライバシー</a><a href="contact.html" data-i18n="nav.contact">お問い合わせ</a></div>
 </div><p class="footer-copy">&copy; <span id="currentYear"></span> Yokohama Calcio. All Rights Reserved.</p></footer>`;
 
   function insert(html) {

@@ -54,7 +54,7 @@ EXPECTED_LINKS = {
                              'matches.html?competition=yokohama_cup'],
 }
 
-css_versions, js_versions = set(), set()
+css_versions, js_versions, base_versions = set(), set(), set()
 
 for path in sorted(glob.glob('*.html')):
     html = open(path, encoding='utf-8').read()
@@ -63,8 +63,11 @@ for path in sorted(glob.glob('*.html')):
             errors.append(f'{path}: forbidden related-links block marker: {needle!r}')
     if re.search(r'</a>\s*｜\s*<a\s', html):
         errors.append(f'{path}: visible raw separator between anchors')
-    for asset, versions in (('site-extras.css', css_versions),
+    for asset, versions in (('style.css', base_versions),
+                            ('site-extras.css', css_versions),
                             ('js/common.js', js_versions)):
+        if 'mountFooter' not in html:
+            continue  # admin.html: niente footer/asset comuni
         for ref in re.findall(re.escape(asset) + r'(\?v=[^"\']*)?', html):
             if not ref:
                 errors.append(f'{path}: {asset} linked without ?v= cache-busting')
@@ -75,6 +78,11 @@ for path in sorted(glob.glob('*.html')):
         if not re.search(r'href="' + pattern, html):
             errors.append(f'{path}: missing contextual internal link: {href}')
 
+if len(base_versions) > 1:
+    errors.append(f'inconsistent style.css versions: {sorted(base_versions)}')
+if base_versions and css_versions and base_versions != css_versions:
+    errors.append(f'asset version mismatch style.css={sorted(base_versions)} '
+                  f'site-extras.css={sorted(css_versions)} js/common.js={sorted(js_versions)}')
 if len(css_versions) > 1:
     errors.append(f'inconsistent site-extras.css versions: {sorted(css_versions)}')
 if len(js_versions) > 1:
@@ -87,6 +95,16 @@ for needle in FORBIDDEN:
 for needle in ['a:visited', '.context-links a']:
     if needle not in css:
         errors.append(f'site-extras.css missing {needle}')
+# Footer autocontenuto nel CSS versionato: se sparisce una di queste regole
+# il footer torna a dipendere da style.css in cache o a link invisibili.
+for needle in ['.footer { background:', '.footer .container',
+               '.footer a, .footer a:visited',
+               '.footer-col a, .footer-col a:visited',
+               '.footer-social a, .footer-social a:visited',
+               '.footer-grid', '@media (max-width: 800px)',
+               '@media (max-width: 520px)']:
+    if needle not in css:
+        errors.append(f'site-extras.css footer rule missing: {needle}')
 
 common = open('js/common.js', encoding='utf-8').read()
 for needle in FORBIDDEN:
@@ -94,7 +112,11 @@ for needle in FORBIDDEN:
         errors.append(f'js/common.js: forbidden related-links marker: {needle!r}')
 for href in ['about.html', 'players.html', 'stats.html', 'matches.html',
              'kanagawa-league.html', 'yokohama-league.html',
-             'join.html', 'faq.html', 'privacy.html']:
+             'join.html', 'faq.html', 'privacy.html', 'contact.html',
+             'https://x.com/yokohamacalcio',
+             'https://instagram.com/yokohamacalcio',
+             'https://www.threads.net/@yokohamacalcio',
+             'https://youtube.com/@yokohamacalcio']:
     if f'href="{href}"' not in common:
         errors.append(f'js/common.js footer missing link: {href}')
 
