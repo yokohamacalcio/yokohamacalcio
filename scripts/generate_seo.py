@@ -2,8 +2,13 @@
 """
 generate_seo.py — contenuti statici per crawler + sitemap + calendario.
 
-Legge i JSON del sito e scrive SOLO tra i marker già presenti nelle pagine
+Legge SOLO i JSON locali del sito e scrive tra i marker già presenti nelle pagine
 (un marker assente viene semplicemente saltato). Supporta partite singole e triangolari (sub_matches).
+
+È il fallback statico per crawler/no-JS/API non raggiungibile: la fonte live di
+rosa, statistiche, partite ed eventi è YC Hub (docs/public-api-contract.md), quindi
+questo HTML può essere più vecchio dei dati mostrati via JavaScript. Non cambiare
+qui la policy nomi/privacy: resta governata da PUBLISH_PERSON_NAMES.
 
 Marker supportati:
   index.html    UPCOMING_*, PAST_*, SCHEMA_EVENTS_*, SHOWCASE_*
@@ -657,7 +662,9 @@ PAGES = [
     ('index.html', '/', '1.0', 'weekly', ['index.html', 'matches.json', 'news.json']),
     ('matches.html', '/matches.html', '0.9', 'weekly', ['matches.html', 'matches.json']),
     ('players.html', '/players.html', '0.8', 'weekly', ['players.html', 'players.json', 'stats.json']),
-    ('stats.html', '/stats.html', '0.8', 'weekly', ['stats.html', 'matches.json', 'stats.json']),
+    ('stats.html', '/stats.html', '0.8', 'weekly', ['stats.html', 'matches.json', 'stats.json', 'competitions.json', 'standings.json']),
+    ('kanagawa-league.html', '/kanagawa-league.html', '0.8', 'weekly', ['kanagawa-league.html', 'matches.json', 'stats.json', 'competitions.json', 'standings.json']),
+    ('yokohama-league.html', '/yokohama-league.html', '0.8', 'weekly', ['yokohama-league.html', 'matches.json', 'stats.json', 'competitions.json', 'standings.json']),
     ('about.html', '/about.html', '0.7', 'monthly', ['about.html', 'players.json']),
     ('join.html', '/join.html', '0.8', 'weekly', ['join.html', 'trainings.json']),
     ('contact.html', '/contact.html', '0.7', 'weekly', ['contact.html', 'trainings.json']),

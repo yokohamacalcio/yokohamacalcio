@@ -1,4 +1,4 @@
-/* ticker.js — striscia news alimentata da news.json + dati automatici di matches.json
+/* ticker.js — striscia news alimentata da news.json + partite YC Hub (fallback matches.json)
    Richiede common.js. Markup necessario in index.html:
    <div class="news-ticker-bar" id="newsTickerBar" hidden> ... <div class="ticker-track" id="tickerTrack"></div> ... </div>
 */
@@ -11,8 +11,8 @@
   const CFG = {
     maxItems: 6,      // massimo di elementi nella striscia
     speed: 60,        // pixel al secondo
-    autoNext: true,   // aggiunge "prossima partita" da matches.json
-    autoResult: true  // aggiunge "ultimo risultato" da matches.json
+    autoNext: true,   // aggiunge "prossima partita" dai dati partite
+    autoResult: true  // aggiunge "ultimo risultato" dai dati partite
   };
 
   const TAGS = {
@@ -136,14 +136,17 @@
     TRACK.style.animationDuration = Math.max(15, (w * copies) / CFG.speed) + 's';
   }
 
+  const matchData = YC.data && typeof YC.data.load === 'function'
+    ? YC.data.load(['matches', 'opponents'])
+    : Promise.all([YC.fetchJson('matches.json', []), YC.fetchJson('opponents.json', {})])
+        .then(([m, o]) => ({ matches: m, opponents: o }));
   Promise.all([
     YC.fetchJson('news.json', []),
-    YC.fetchJson('matches.json', []),
-    YC.fetchJson('opponents.json', {})
-  ]).then(([n, m, o]) => {
+    matchData
+  ]).then(([n, d]) => {
     news = Array.isArray(n) ? n : [];
-    matches = Array.isArray(m) ? m : [];
-    opponents = o && typeof o === 'object' ? o : {};
+    matches = Array.isArray(d && d.matches) ? d.matches : [];
+    opponents = d && d.opponents && typeof d.opponents === 'object' ? d.opponents : {};
     render();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
   });

@@ -62,6 +62,8 @@
     </div>
   </div>
 
+  <div class="source-banner" role="note"><strong><i class="fas fa-database"></i> <span data-i18n="appSourceTitle"></span></strong><span data-i18n="appSourceBody"></span></div>
+
   <div class="admin-tabs" role="tablist">
     <button class="tab-btn active" data-action="switch-tab" data-tab="tab-matches" role="tab" aria-selected="true"><i class="fas fa-futbol"></i> <span data-i18n="tMatches"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-players" role="tab" aria-selected="false"><i class="fas fa-users"></i> <span data-i18n="tPlayers"></span></button>
@@ -76,6 +78,7 @@
 
   <!-- 1. PARTITE -->
   <div id="tab-matches" class="tab-content" role="tabpanel">
+    <div class="source-banner" role="note"><strong><i class="fas fa-database"></i> <span data-i18n="appSourceTitle"></span></strong><span data-i18n="matchSourceBody"></span></div>
     <form id="matchForm" autocomplete="off">
       <div class="match-selector-hero">
         <div class="hero-label"><i class="fas fa-search"></i> <span data-i18n="m.selectLabel"></span></div>
@@ -207,7 +210,7 @@
     <div class="tools-grid">
       <div class="section-box">
         <h3><i class="fas fa-rotate"></i> <span data-i18n="recalcTitle"></span></h3>
-        <p class="muted">matches.json → stats.json + caps in players.json (1 commit)</p>
+        <p class="muted" data-i18n="recalcFallback"></p><p class="muted">matches.json → stats.json + caps in players.json (1 commit)</p>
         <button type="button" class="btn-submit" data-action="recalc"><i class="fas fa-calculator"></i> <span data-i18n="recalcBtn"></span></button>
       </div>
       <div class="section-box">
@@ -229,7 +232,7 @@
       <p class="muted" data-i18n="jsonWarn"></p>
       <div class="row">
         <div class="form-group"><label for="jsonFile" data-i18n="jsonFile"></label>
-          <select id="jsonFile" class="form-control"><option value="matches">matches.json</option><option value="players">players.json</option><option value="opponents">opponents.json</option><option value="locations">locations.json</option><option value="competitions">competitions.json</option><option value="news">news.json</option><option value="trainings">trainings.json</option><option value="standings">standings.json</option><option value="stats">stats.json (auto)</option></select></div>
+          <select id="jsonFile" class="form-control"><option value="matches">matches.json</option><option value="players">players.json (YC Hub / read-only fallback)</option><option value="opponents">opponents.json</option><option value="locations">locations.json</option><option value="competitions">competitions.json</option><option value="news">news.json</option><option value="trainings">trainings.json (YC Hub / read-only fallback)</option><option value="standings">standings.json</option><option value="stats">stats.json (YC Hub / read-only fallback)</option></select></div>
       </div>
       <div class="btn-row" style="margin:0 0 10px"><button type="button" class="btn-reset" data-action="json-load"><i class="fas fa-folder-open"></i> <span data-i18n="jsonLoad"></span></button><button type="button" class="btn-reset" data-action="json-validate"><i class="fas fa-check"></i> <span data-i18n="jsonValidate"></span></button><span id="jsonMsg" style="font-weight:700;align-self:center"></span></div>
       <textarea id="jsonArea" class="form-control" rows="18" spellcheck="false"></textarea>

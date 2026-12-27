@@ -444,7 +444,8 @@
 
   <!-- VISTA CALENDARIO -->
   <div id="calendarView" hidden></div>
-</div></div></main>
+</div></div><nav class="container" aria-label="関連ページ" style="padding:24px 16px;text-align:center;line-height:2"><a href="kanagawa-league.html">神奈川県リーグ3部</a> ｜ <a href="yokohama-league.html">横浜市リーグ3部</a> ｜ <a href="matches.html?competition=yokohama_cup&season=2027">横浜市民大会</a> ｜ <a href="stats.html">成績・スタッツ</a></nav>
+</main>
 
 <div class="toast-copy" id="copyToast"><i class="fas fa-check-circle"></i> <span data-i18n="m.copied"></span></div>
 
@@ -469,7 +470,7 @@ YC.register({
     'm.ics_all': '今後の日程を一括保存 (.ics)',
     'm.prev_month': '前の月', 'm.next_month': '次の月', 'm.today': '今月', 'm.jump_next': '次戦の月へ',
     'm.no_month_matches': 'この月の試合予定・結果はありません。',
-    'm.legend_up': '試合予定', 'm.legend_w': '勝', 'm.legend_d': '分', 'm.legend_l': '負'
+    'm.legend_up': '試合予定', 'm.legend_w': '勝', 'm.legend_d': '分', 'm.legend_l': '負', 'm.comp_total': '全大会'
   },
   it: {
     'm.title': 'Calendario & Risultati', 'm.intro': 'Il calendario delle partite e i risultati di Yokohama Calcio.',
@@ -486,7 +487,7 @@ YC.register({
     'm.ics_all': 'Scarica calendario (.ics)',
     'm.prev_month': 'Mese precedente', 'm.next_month': 'Mese successivo', 'm.today': 'Oggi', 'm.jump_next': 'Prossima partita',
     'm.no_month_matches': 'Nessuna partita in questo mese.',
-    'm.legend_up': 'In programma', 'm.legend_w': 'Vittoria', 'm.legend_d': 'Pareggio', 'm.legend_l': 'Sconfitta'
+    'm.legend_up': 'In programma', 'm.legend_w': 'Vittoria', 'm.legend_d': 'Pareggio', 'm.legend_l': 'Sconfitta', 'm.comp_total': 'Tutte le competizioni'
   },
   en: {
     'm.title': 'Fixtures & Results', 'm.intro': 'Match schedule and results for Yokohama Calcio.',
@@ -503,7 +504,7 @@ YC.register({
     'm.ics_all': 'Download schedule (.ics)',
     'm.prev_month': 'Previous month', 'm.next_month': 'Next month', 'm.today': 'Today', 'm.jump_next': 'Next match month',
     'm.no_month_matches': 'No matches scheduled this month.',
-    'm.legend_up': 'Upcoming', 'm.legend_w': 'Win', 'm.legend_d': 'Draw', 'm.legend_l': 'Loss'
+    'm.legend_up': 'Upcoming', 'm.legend_w': 'Win', 'm.legend_d': 'Draw', 'm.legend_l': 'Loss', 'm.comp_total': 'All competitions'
   }
 });
 YC.boot({ title: { ja: '試合日程・結果一覧 | Yokohama Calcio', it: 'Calendario & Risultati | Yokohama Calcio', en: 'Fixtures & Match Results | Yokohama Calcio' } });
@@ -512,8 +513,9 @@ const esc = YC.escapeHtml, t = k => YC.t(k), PAGE = 3;
 const LOCALE = { ja: 'ja-JP', it: 'it-IT', en: 'en-US' };
 const safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : '#');
 
-let D = null, ready = false;
-let ui = { cat: 'all', season: 'all', shown: PAGE, view: 'cards', calMonth: '', focusDate: '' };
+let D = null, ready = false, COMPS = [];
+const query = new URLSearchParams(location.search);
+let ui = { cat: query.get('competition') || query.get('comp') || query.get('cat') || 'all', season: query.get('season') || 'all', shown: PAGE, view: query.get('view') === 'calendar' ? 'calendar' : 'cards', calMonth: '', focusDate: '' };
 let open = new Set(), pendingHash = decodeURIComponent(location.hash.slice(1));
 
 const filterCat = c => { const n = YC.data.normCat(c); return n === 'tournament' ? 'cup' : n; };
@@ -525,14 +527,20 @@ const shiftYm = (ym, delta) => {
   return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1);
 };
 
+function passCompetition(m) {
+  return ui.cat === 'all' || m.competition_id === ui.cat ||
+    (['league', 'cup', 'friendly', 'tournament'].includes(ui.cat) && filterCat(m.category) === ui.cat);
+}
 function pass(m) {
-  return (ui.cat === 'all' || filterCat(m.category) === ui.cat)
+  return passCompetition(m)
     && (ui.season === 'all' || String(m.date).slice(0, 4) === ui.season);
 }
-
-function passCategoryOnly(m) {
-  return ui.cat === 'all' || filterCat(m.category) === ui.cat;
-}
+function passCategoryOnly(m) { return passCompetition(m); }
+const competitionById = id => COMPS.find(c => c.id === id);
+const competitionLabel = (id, short) => {
+  const c = competitionById(id);
+  return c ? YC.data.competitionLabel(c, YC.lang(), short) : (id === 'all' ? t('m.comp_total') : id);
+};
 
 function isTriangularMatch(m) {
   return m.type === 'triangular' || m.category === 'triangular' || m.isTriangular
@@ -614,7 +622,7 @@ function detailsHtml(m, past) {
 
 /* ---- card ---- */
 function card(m, kind, extraClass = '') {
-  const lang = YC.lang(), d = YC.data, o = d.oppInfo(m, lang, D.opponents), home = m.isHome !== false, badge = d.catBadge(m.category, lang);
+  const lang = YC.lang(), d = YC.data, o = d.oppInfo(m, lang, D.opponents), home = m.isHome !== false, badge = d.catBadge(m.category, lang), compLabel = m.competition_id ? competitionLabel(m.competition_id, true) : badge.label;
   const upcoming = kind !== 'past';
   const sc = d.scoreParts(m), res = upcoming ? null : d.result(m);
   const id = esc(m.id || ''), isOpen = open.has(m.id);
@@ -625,7 +633,7 @@ function card(m, kind, extraClass = '') {
   const heads = (kind === 'next' ? `<span class="mc-badge badge-next">${t('m.next')}</span>` : '')
     + (live ? `<span class="mc-badge badge-live">${t('m.live')}</span>` : '')
     + badgeTri
-    + `<span class="mc-badge ${badge.cls}">${esc(badge.label)}</span>`
+    + `<span class="mc-badge ${badge.cls}">${esc(compLabel)}</span>`
     + `<span class="mc-badge badge-ha">${home ? 'HOME' : 'AWAY'}</span>`;
 
   let teamsWrapperHtml = '';
@@ -828,9 +836,9 @@ function render() {
   const past = ms.filter(m => (m.status === 'past' || m.status === 'completed' || m.status === 'live') && pass(m)).sort((a, b) => keyOf(b).localeCompare(keyOf(a)));
   const nextMatchId = allUpcoming[0] ? allUpcoming[0].id : '';
 
-  const years = [...new Set(ms.map(m => String(m.date).slice(0, 4)))].sort().reverse();
+  const years = [...new Set([...ms.map(m => String(m.date).slice(0, 4)), ...COMPS.map(c => String(c.season || '')).filter(y => /^\d{4}$/.test(y)), '2027'])].sort().reverse();
   document.getElementById('season').innerHTML = `<option value="all" ${ui.season === 'all' ? 'selected' : ''}>${t('m.all_seasons')}</option>` + years.map(y => `<option value="${y}" ${ui.season === y ? 'selected' : ''}>${y}</option>`).join('');
-  document.getElementById('catPills').innerHTML = ['all', 'league', 'cup', 'friendly'].map(c => `<button type="button" class="pill ${ui.cat === c ? 'active' : ''}" data-cat="${c}">${t('m.' + c)}</button>`).join('');
+  document.getElementById('catPills').innerHTML = ['all', ...COMPS.map(c => c.id)].map(c => `<button type="button" class="pill ${ui.cat === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(competitionLabel(c, true))}</button>`).join('');
 
   document.getElementById('viewSwitch').innerHTML = [
     ['cards', 'fa-th-large', 'm.view_cards'],
@@ -880,7 +888,7 @@ function buildVEvent(m) {
   const escIcs = v => String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
   const title = 'Yokohama Calcio ' + matchTitleText(m, lang);
-  const catLabel = YC.data.catBadge(m.category, lang).label;
+  const catLabel = m.competition_id ? competitionLabel(m.competition_id) : YC.data.catBadge(m.category, lang).label;
   const matchUrl = `https://yokohamacalcio.com/matches.html#${m.id || ''}`;
 
   const descParts = [
@@ -1072,11 +1080,15 @@ function goToHash() {
 
 const wrap = document.getElementById('matchesWrap');
 
-YC.data.load(['matches', 'opponents', 'locations', 'players']).then(d => {
+YC.data.load(['matches', 'opponents', 'locations', 'players', 'competitions']).then(d => {
   D = d;
   D.matches = Array.isArray(d.matches) ? d.matches : [];
+  COMPS = YC.data.competitionList(d.competitions, D.matches);
   const cur = YC.todayJST().slice(0, 4);
-  ui.season = D.matches.some(m => String(m.date).startsWith(cur)) ? cur : 'all';
+  if (!query.get('season')) {
+    ui.season = ['kanagawa_league', 'yokohama_league', 'yokohama_cup'].includes(ui.cat) ? '2027'
+      : D.matches.some(m => String(m.date).startsWith(cur)) ? cur : 'all';
+  }
   const nextM = D.matches.filter(m => m.status === 'upcoming').sort((a, b) => keyOf(a).localeCompare(keyOf(b)))[0];
   ui.calMonth = nextM ? nextM.date.slice(0, 7) : YC.todayJST().slice(0, 7);
   ready = true;

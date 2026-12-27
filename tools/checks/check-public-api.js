@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/* tools/checks/check-public-api.js — contratto API pubbliche YC Hub.
+   Verifica normalizzazione, fallback storico, privacy e competizioni 2027
+   senza rete e senza dati reali di giocatori. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const root = path.join(__dirname, '..', '..');
+const code = fs.readFileSync(path.join(root, 'js/data.js'), 'utf8');
+
+function makePlayer(i, extra = {}) {
+  return {
+    id: `player-${i}`, number: i, role: i === 1 ? 'gk' : 'mf', position: i === 1 ? 'GK' : 'CM',
+    leadership_role: null, name_kanji: `例${i}`, name_kana: `レイ${i}`,
+    name_romaji: `Example ${i}`, hometown: 'kanagawa', caps: i, ...extra
+  };
+}
+const fallbackPlayers = Array.from({ length: 12 }, (_, i) => makePlayer(i + 1));
+const fallbackMatches = [{
+  id: 'match-1', date: '2026-01-10', time: '11:00', status: 'past', category: 'friendly',
+  competition_id: 'friendly', opponent_id: 'example-fc', isHome: true, score: '2 - 1',
+  scorers: '例2 x2', assists: '例3', goalkeepers: '例1 (1)', starters: ['例1', '例2'],
+  substitutes_in: [], lineup: ['例1', '例2']
+}];
+const fallbackStats = {
+  updated_at: '2026-01-10T00:00:00+09:00',
+  team_totals: { total_matches: 1 },
+  players: { 'player-2': { id: 'player-2', caps: 1, goals: 2, assists: 0 } },
+  rankings: {}
+};
+const competitions = JSON.parse(fs.readFileSync(path.join(root, 'competitions.json'), 'utf8'));
+const standings = JSON.parse(fs.readFileSync(path.join(root, 'standings.json'), 'utf8'));
+
+function loadData(api) {
+  const files = {
+    'players.json': fallbackPlayers,
+    'matches.json': fallbackMatches,
+    'stats.json': fallbackStats,
+    'opponents.json': { 'example-fc': { name: { ja: 'Example FC', it: 'Example FC', en: 'Example FC' }, logo: '' } },
+    'locations.json': {},
+    'trainings.json': [],
+    'news.json': [],
+    'competitions.json': competitions,
+    'standings.json': standings
+  };
+  const context = {
+    console, AbortController, setTimeout, clearTimeout, Date, Map, Set, Promise,
+    window: {},
+    YC: {
+      fetchJson: async (file, fallback) => (file in files ? JSON.parse(JSON.stringify(files[file])) : fallback),
+      todayJST: () => '2027-01-01',
+      cleanStr: s => String(s || '').toLowerCase().replace(/[\s\u3000]+/g, '').trim()
+    },
+    fetch: async url => {
+      const name = Object.keys(api).find(k => String(url).includes('/api/public/' + k));
+      const payload = name ? api[name] : null;
+      if (payload instanceof Error) throw payload;
+      if (payload == null) return { ok: false, status: 404, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(payload)) };
+    }
+  };
+  context.window.YC = context.YC;
+  vm.createContext(context);
+  vm.runInContext(code, context);
+  return context.window.YC.data;
+}
+
+(async () => {
+  // 1) API valide: fonte app, età senza data di nascita, ID storici stabili.
+  const roster = Array.from({ length: 11 }, (_, i) => makePlayer(i + 1, {
+    age: 20 + i,
+    ...(i === 0 ? { birth_date: '2000-01-01', email: 'private@example.invalid' } : {})
+  }));
+  let data = loadData({
+    roster: { players: roster },
+    stats: {
+      updated_at: '2027-01-01T00:00:00+09:00',
+      players: { 'player-2': { id: 'player-2', caps: 1, goals: 1, assists: 1 } },
+      by_competition: {
+        kanagawa_league: { season: '2027', players: { 'player-2': { id: 'player-2', caps: 1, goals: 1, assists: 0 } } },
+        yokohama_league: { season: '2027', players: {} },
+        yokohama_cup: { season: '2027', players: {} }
+      },
+      standings: {
+        '2027': {
+          kanagawa_league: { league_name: '神奈川県リーグ3部', teams: [] },
+          yokohama_league: { league_name: '横浜市リーグ3部', teams: [] }
+        }
+      }
+    },
+    matches: { matches: [{
+      id: 'app-1', externalId: 'match-1', date: '2027-02-01', time: '11:00', status: 'upcoming',
+      category: 'league', competition_id: 'kanagawa_league', opponent_id: 'example-fc', isHome: true
+    }] },
+    events: { events: [] }
+  });
+  let out = await data.load(['players', 'stats', 'matches', 'competitions', 'standings']);
+  assert.strictEqual(data.sources().players, 'app');
+  assert.strictEqual(data.sources().stats, 'app');
+  assert.strictEqual(data.sources().matches, 'app');
+  assert.strictEqual(out.players.length, 11, 'un giocatore assente dall’app non deve tornare dal fallback');
+  assert.strictEqual(out.players[0].age, 20);
+  assert.ok(!('birth_date' in out.players[0]) && !('email' in out.players[0]), 'campi privati rimossi');
+  assert.strictEqual(out.matches[0].id, 'match-1', 'externalId preserva ancora storica');
+  assert.strictEqual(out.matches[0].competition_id, 'kanagawa_league');
+  assert.strictEqual(out.stats.by_competition.kanagawa_league.players['player-2'].goals, 1);
+  const entries = data.normalizeStandings(out.stats.standings);
+  assert.strictEqual(JSON.stringify(entries.map(e => e.competition_id)), JSON.stringify(['kanagawa_league', 'yokohama_league']));
+  assert.ok(entries.every(e => e.teams.length === 0), 'classifiche vuote oneste, nessuna squadra inventata');
+  const comps = data.competitionList(out.competitions, out.matches);
+  assert.strictEqual(JSON.stringify(comps.slice(0, 4).map(c => c.id)),
+    JSON.stringify(['kanagawa_league', 'yokohama_league', 'yokohama_cup', 'friendly']));
+  assert.strictEqual(data.competitionLabel(comps[0], 'ja'), '神奈川県リーグ3部');
+  assert.strictEqual(data.competitionLabel(comps[1], 'ja'), '横浜市リーグ3部');
+  assert.strictEqual(data.competitionLabel(comps[2], 'ja'), '横浜市民大会');
+
+  // 2) API assenti/parziali: fallback storico completo.
+  data = loadData({
+    roster: { players: [makePlayer(1)] },
+    stats: { players: {} },
+    matches: { matches: [] },
+    events: new Error('offline')
+  });
+  out = await data.load(['players', 'stats', 'matches']);
+  assert.strictEqual(data.sources().players, 'fallback');
+  assert.strictEqual(data.sources().stats, 'fallback');
+  assert.strictEqual(data.sources().matches, 'fallback');
+  assert.strictEqual(out.players.length, 12);
+  assert.strictEqual(out.matches[0].id, 'match-1');
+  assert.strictEqual(out.stats.players['player-2'].goals, 2);
+
+  // 3) Evento annullato rimuove la partita; evento nuovo aggiunge calendario.
+  data = loadData({
+    roster: { players: roster },
+    stats: { players: { 'player-2': { id: 'player-2', caps: 1, goals: 1 } } },
+    matches: { matches: [{
+      id: 'match-9', date: '2027-03-01', time: '11:00', status: 'upcoming', category: 'league',
+      competition_id: 'yokohama_league', opponent_id: 'example-fc', isHome: true
+    }] },
+    events: { events: [
+      { id: 'ev-cancel', externalId: 'match-9', type: 'match', date: '2027-03-01', title: 'vs Example FC', status: 'cancelled' },
+      { id: 'ev-new', type: 'match', date: '2027-03-08', time: '11:00', title: 'vs Example FC', status: 'upcoming' }
+    ] }
+  });
+  out = await data.load(['matches']);
+  assert.ok(!out.matches.some(m => m.id === 'match-9'), 'cancellazione app rispettata');
+  assert.ok(out.matches.some(m => m.id === 'hub-ev-new'), 'nuovo evento calendario aggiunto');
+
+  // 4) Fallback classifiche: solo due leghe 2027 vuote.
+  const fallbackEntries = data.normalizeStandings(standings);
+  assert.strictEqual(JSON.stringify(fallbackEntries.map(e => [e.season, e.competition_id, e.teams.length])), JSON.stringify([
+    ['2027', 'kanagawa_league', 0],
+    ['2027', 'yokohama_league', 0]
+  ]));
+
+  console.log('✅ Contratto API pubbliche: normalizzazione, fallback, privacy e competizioni 2027 OK.');
+})().catch(err => {
+  console.error('❌', err && err.stack || err);
+  process.exit(1);
+});

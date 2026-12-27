@@ -1,9 +1,18 @@
-/* js/data.js — caricamento JSON e helper comuni a index, matches, players, stats, about.
-   Richiede common.js. Uso: const D = await YC.data.load(['matches','opponents',...]); */
+/* js/data.js — caricamento dati e helper comuni a index, matches, players, stats, about.
+   Fonte unica: API pubbliche YC Hub. I JSON locali players/matches/stats sono solo
+   cache storica di fallback (e arricchimento editoriale dei campi assenti nell'app).
+   Contratto: docs/public-api-contract.md. Richiede common.js.
+   Uso: const D = await YC.data.load(['matches','players','stats',...]); */
 (function () {
   'use strict';
 
-  const HUB_EVENTS_URL = 'https://hub.yokohamacalcio.com/api/public/events';
+  const HUB_API_BASE = 'https://hub.yokohamacalcio.com/api/public';
+  const API = {
+    roster: HUB_API_BASE + '/roster',
+    stats: HUB_API_BASE + '/stats',
+    matches: HUB_API_BASE + '/matches',
+    events: HUB_API_BASE + '/events'
+  };
   const FILES = {
     matches: ['matches.json', []],
     opponents: ['opponents.json', {}],
@@ -11,10 +20,13 @@
     players: ['players.json', []],
     stats: ['stats.json', {}],
     trainings: ['trainings.json', []],
-    news: ['news.json', []]
+    news: ['news.json', []],
+    competitions: ['competitions.json', { competitions: [] }],
+    standings: ['standings.json', {}]
   };
   const cache = {};
-  let hubCache = null;
+  const apiCache = {};
+  const sources = { players: 'pending', stats: 'pending', matches: 'pending', events: 'pending' };
 
   const LOCALE = { ja: 'ja-JP', it: 'it-IT', en: 'en-US' };
   const CAT = {
@@ -24,41 +36,399 @@
     tournament: { cls: 'badge-tournament', ja: '大会', it: 'Torneo', en: 'Tournament' }
   };
   const JA_CHARS = /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uffef\u4e00-\u9faf]/;
+  /* Difesa in profondità: anche se l'app inviasse per errore campi privati,
+     il sito non li conserva né li espone agli helper di rendering. */
+  const PRIVATE_KEYS = new Set(['birth_date', 'birthDate', 'date_of_birth', 'dateOfBirth', 'dob',
+    'email', 'phone', 'phone_number', 'address', 'line_id', 'lineId', 'password', 'token']);
 
   function fetchRaw(key) {
     if (!cache[key]) cache[key] = YC.fetchJson(FILES[key][0], FILES[key][1]);
     return cache[key];
   }
 
-  function fetchHubAppEvents() {
-    if (!hubCache) {
+  function fetchApi(name) {
+    if (!apiCache[name]) {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
-      const sep = HUB_EVENTS_URL.includes('?') ? '&' : '?';
-      const url = `${HUB_EVENTS_URL}${sep}t=${Date.now()}`;
-      hubCache = fetch(url, {
+      const sep = API[name].includes('?') ? '&' : '?';
+      apiCache[name] = fetch(`${API[name]}${sep}t=${Date.now()}`, {
         cache: 'no-store',
+        headers: { Accept: 'application/json' },
         ...(ctrl ? { signal: ctrl.signal } : {})
       })
-        .then(r => (r.ok ? r.json() : {}))
-        .then(d => {
-          const map = new Map();
-          const add = arr => {
-            if (!Array.isArray(arr)) return;
-            arr.forEach(ev => {
-              if (ev && ev.id != null && !map.has(String(ev.id))) {
-                map.set(String(ev.id), ev);
-              }
-            });
-          };
-          add(d && d.appEvents);
-          add(d && d.events);
-          return [...map.values()];
-        })
-        .catch(() => [])
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null)
         .finally(() => { if (timer) clearTimeout(timer); });
     }
-    return hubCache;
+    return apiCache[name];
+  }
+
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const has = (o, k) => isObj(o) && Object.prototype.hasOwnProperty.call(o, k);
+  const first = (o, keys) => {
+    for (const k of keys) if (has(o, k) && o[k] !== undefined) return o[k];
+    return undefined;
+  };
+  const cleanPublic = o => {
+    if (!isObj(o)) return {};
+    const out = {};
+    Object.entries(o).forEach(([k, v]) => { if (!PRIVATE_KEYS.has(k)) out[k] = v; });
+    return out;
+  };
+  const asNumber = v => {
+    if (v === '' || v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const asText = v => (v == null ? '' : String(v).trim());
+  const dateOnly = v => {
+    const m = asText(v).match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
+  };
+  const timeOnly = v => {
+    const m = asText(v).match(/(\d{1,2}):(\d{2})/);
+    return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+  };
+
+  function extractArray(payload, keys) {
+    if (Array.isArray(payload)) return payload;
+    if (!isObj(payload)) return null;
+    for (const k of keys) if (Array.isArray(payload[k])) return payload[k];
+    if (Array.isArray(payload.data)) return payload.data;
+    if (isObj(payload.data)) {
+      for (const k of keys) if (Array.isArray(payload.data[k])) return payload.data[k];
+    }
+    if (Array.isArray(payload.items)) return payload.items;
+    return null;
+  }
+
+  function normalizeRole(raw, fallback) {
+    const r = asText(first(raw, ['role', 'position_group', 'positionGroup', 'group']) || (fallback && fallback.role)).toLowerCase();
+    return ({ goalkeeper: 'gk', defender: 'df', midfielder: 'mf', forward: 'fw', striker: 'fw' })[r] || r || 'mf';
+  }
+
+  function normalizePlayer(rawInput, fallback) {
+    if (!isObj(rawInput)) return null;
+    const raw = cleanPublic(rawInput);
+    const fb = cleanPublic(fallback || {});
+    const id = asText(first(raw, ['id', 'player_id', 'playerId', 'external_id', 'externalId']) || fb.id);
+    if (!id) return null;
+    const nameObj = isObj(raw.name) ? raw.name : {};
+    const genericName = typeof raw.name === 'string' ? raw.name.trim() : '';
+    const out = { ...fb, ...raw, id };
+    out.number = asNumber(first(raw, ['number', 'shirt_number', 'shirtNumber', 'jersey_number', 'jerseyNumber']));
+    if (out.number == null && !has(raw, 'number')) out.number = asNumber(fb.number);
+    out.role = normalizeRole(raw, fb);
+    out.position = asText(first(raw, ['position', 'positions']) || (!has(raw, 'position') ? fb.position : '')).toUpperCase();
+    out.leadership_role = has(raw, 'leadership_role') || has(raw, 'leadershipRole') || has(raw, 'leadership')
+      ? (first(raw, ['leadership_role', 'leadershipRole', 'leadership']) || null)
+      : (fb.leadership_role || null);
+    out.name_kanji = asText(first(raw, ['name_kanji', 'nameKanji', 'kanji']) || nameObj.ja || (JA_CHARS.test(genericName) ? genericName : '') || fb.name_kanji);
+    out.name_kana = asText(first(raw, ['name_kana', 'nameKana', 'kana']) || fb.name_kana);
+    out.name_romaji = asText(first(raw, ['name_romaji', 'nameRomaji', 'romaji', 'roman_name', 'romanName']) || nameObj.en || nameObj.it || (!JA_CHARS.test(genericName) ? genericName : '') || fb.name_romaji);
+    out.hometown = asText(first(raw, ['hometown', 'origin', 'prefecture']) || (!has(raw, 'hometown') ? fb.hometown : ''));
+    out.photo = asText(first(raw, ['photo', 'photo_url', 'photoUrl', 'avatar_url', 'avatarUrl']) || (!has(raw, 'photo') ? fb.photo : '')) || null;
+    out.caps = asNumber(first(raw, ['caps', 'appearances', 'apps']));
+    if (out.caps == null && !has(raw, 'caps')) out.caps = asNumber(fb.caps) || 0;
+    const age = asNumber(raw.age);
+    out.age = age != null && age >= 0 && age < 120 ? Math.floor(age) : null;
+    PRIVATE_KEYS.forEach(k => delete out[k]);
+    if (!out.name_kanji && !out.name_kana && !out.name_romaji) return null;
+    return out;
+  }
+
+  function normalizeRoster(payload, fallback) {
+    const rows = extractArray(payload, ['players', 'roster', 'members']);
+    if (!rows || !rows.length) return null;
+    const fbById = new Map((Array.isArray(fallback) ? fallback : []).filter(p => p && p.id != null).map(p => [String(p.id), p]));
+    const seen = new Set(), out = [];
+    rows.forEach(row => {
+      const rawId = isObj(row) ? asText(first(row, ['id', 'player_id', 'playerId', 'external_id', 'externalId'])) : '';
+      const p = normalizePlayer(row, fbById.get(rawId));
+      if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); }
+    });
+    /* Una rosa parziale è più pericolosa del fallback storico: sotto 11
+       record validi l'endpoint è considerato non pronto/non valido. */
+    return out.length >= 11 ? out : null;
+  }
+
+  function normalizePlayerStatsMap(players) {
+    let map = players;
+    if (Array.isArray(map)) {
+      const out = {};
+      map.forEach(p => { if (isObj(p) && p.id != null) out[String(p.id)] = p; });
+      map = out;
+    }
+    if (!isObj(map)) return {};
+    const clean = {};
+    Object.entries(map).forEach(([id, p]) => {
+      if (!isObj(p)) return;
+      const row = { ...cleanPublic(p), id: asText(p.id || id) };
+      ['caps', 'starters', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds', 'goals_conceded', 'clean_sheets'].forEach(k => {
+        const n = asNumber(row[k]);
+        row[k] = n == null ? 0 : n;
+      });
+      clean[row.id] = row;
+    });
+    return clean;
+  }
+
+  function normalizeByCompetition(raw) {
+    if (!isObj(raw)) return {};
+    const out = {};
+    Object.entries(raw).forEach(([competitionId, value]) => {
+      if (!isObj(value)) return;
+      const players = normalizePlayerStatsMap(value.players);
+      out[competitionId] = {
+        ...cleanPublic(value),
+        competition_id: asText(value.competition_id || value.competitionId || competitionId),
+        season: asText(value.season),
+        team_totals: value.team_totals || value.teamTotals || value.team || {},
+        players,
+        rankings: value.rankings || {}
+      };
+    });
+    return out;
+  }
+
+  function normalizeStats(payload) {
+    if (!isObj(payload)) return null;
+    const candidate = isObj(payload.stats) ? payload.stats
+      : isObj(payload.data) && isObj(payload.data.stats) ? payload.data.stats
+      : isObj(payload.data) ? payload.data : payload;
+    if (!isObj(candidate)) return null;
+    const cleanPlayers = normalizePlayerStatsMap(candidate.players);
+    if (!Object.keys(cleanPlayers).length) return null;
+    const numeric = Object.values(cleanPlayers).some(row =>
+      ['caps', 'starters', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds', 'goals_conceded', 'clean_sheets']
+        .some(k => Number(row[k]) !== 0));
+    /* Tutti zeri può essere una stagione non iniziata: è valido solo se l'app
+       dichiara updated_at o by_competition/standings, altrimenti è payload vuoto. */
+    if (!numeric && !candidate.updated_at && !candidate.updatedAt && !candidate.by_competition && !candidate.byCompetition && !candidate.standings) return null;
+    return {
+      ...cleanPublic(candidate),
+      updated_at: candidate.updated_at || candidate.updatedAt || null,
+      team_totals: candidate.team_totals || candidate.teamTotals || candidate.team || {},
+      players: cleanPlayers,
+      rankings: candidate.rankings || {},
+      by_competition: normalizeByCompetition(candidate.by_competition || candidate.byCompetition || candidate.competitions),
+      standings: candidate.standings || {},
+      competitions: Array.isArray(candidate.competitions) ? candidate.competitions : []
+    };
+  }
+
+  const COMPETITION_ORDER = ['kanagawa_league', 'yokohama_league', 'yokohama_cup', 'friendly'];
+  function competitionList(raw, matches) {
+    const rows = Array.isArray(raw) ? raw : (isObj(raw) && Array.isArray(raw.competitions) ? raw.competitions : []);
+    const byId = new Map();
+    rows.forEach(c => { if (isObj(c) && c.id) byId.set(String(c.id), cleanPublic(c)); });
+    (Array.isArray(matches) ? matches : []).forEach(m => {
+      const id = m && m.competition_id;
+      if (id && !byId.has(String(id))) byId.set(String(id), { id: String(id), category: m.category || '', season: String(m.date || '').slice(0, 4), name: { ja: String(id), it: String(id), en: String(id) }, short_name: { ja: String(id), it: String(id), en: String(id) } });
+    });
+    return [...byId.values()].sort((a, b) => {
+      const ai = COMPETITION_ORDER.indexOf(a.id), bi = COMPETITION_ORDER.indexOf(b.id);
+      return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || String(a.id).localeCompare(String(b.id));
+    });
+  }
+
+  function competitionLabel(competition, lang, short) {
+    if (!competition) return '';
+    const names = (short && competition.short_name) || competition.name || {};
+    const base = names[lang] || names.ja || names.it || names.en || competition.id || '';
+    const division = asText(competition.division);
+    if (!division || String(base).includes(division)) return base;
+    return lang === 'ja' ? `${base}${division}部` : `${base} Div. ${division}`;
+  }
+
+  function normalizeStandings(raw) {
+    const entries = [];
+    const add = (season, competitionId, value) => {
+      if (!isObj(value) && !Array.isArray(value)) return;
+      const teamsRaw = Array.isArray(value) ? value : value.teams;
+      const teams = (Array.isArray(teamsRaw) ? teamsRaw : []).filter(isObj).map(row => {
+        const wins = asNumber(row.wins) || 0, draws = asNumber(row.draws) || 0;
+        const gf = asNumber(row.gf) || 0, ga = asNumber(row.ga) || 0;
+        return {
+          team: asText(row.team || row.name),
+          played: asNumber(row.played) || 0,
+          wins, draws,
+          losses: asNumber(row.losses) || 0,
+          gf, ga,
+          gd: asNumber(row.gd) == null ? gf - ga : asNumber(row.gd),
+          pts: asNumber(row.pts) == null ? (asNumber(row.points) == null ? wins * 3 + draws : asNumber(row.points)) : asNumber(row.pts)
+        };
+      }).filter(row => row.team)
+        .sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team));
+      entries.push({
+        season: asText(season || (isObj(value) && value.season)),
+        competition_id: asText(competitionId || (isObj(value) && (value.competition_id || value.competitionId))),
+        league_name: isObj(value) ? asText(value.league_name || value.leagueName || value.name) : '',
+        teams
+      });
+    };
+    if (Array.isArray(raw)) {
+      raw.forEach(value => add(value && value.season, value && (value.competition_id || value.competitionId), value));
+    } else if (isObj(raw)) {
+      Object.entries(raw).forEach(([season, value]) => {
+        if (Array.isArray(value) || (isObj(value) && Array.isArray(value.teams))) add(season, '', value);
+        else if (isObj(value)) Object.entries(value).forEach(([competitionId, entry]) => add(season, competitionId, entry));
+      });
+    }
+    return entries.sort((a, b) => String(b.season).localeCompare(String(a.season)) ||
+      (COMPETITION_ORDER.indexOf(a.competition_id) < 0 ? 99 : COMPETITION_ORDER.indexOf(a.competition_id)) -
+      (COMPETITION_ORDER.indexOf(b.competition_id) < 0 ? 99 : COMPETITION_ORDER.indexOf(b.competition_id)));
+  }
+
+  const personName = v => {
+    if (typeof v === 'string') return v.trim();
+    if (!isObj(v)) return '';
+    return asText(first(v, ['name_kanji', 'nameKanji', 'name_romaji', 'nameRomaji', 'name', 'player_name', 'playerName']));
+  };
+  const nameList = v => {
+    if (typeof v === 'string') return v;
+    if (!Array.isArray(v)) return '';
+    return v.map(item => {
+      const name = personName(item);
+      if (!name) return '';
+      if (!isObj(item)) return name;
+      const count = asNumber(first(item, ['count', 'goals', 'assists', 'cards', 'conceded', 'goals_conceded']));
+      const minute = asText(first(item, ['minute', 'minutes']));
+      if (minute) return `${name} (${minute}${count && count > 1 ? `, x${count}` : ''})`;
+      return count && count > 1 ? `${name} x${count}` : name;
+    }).filter(Boolean).join(', ');
+  };
+  const personArray = v => Array.isArray(v) ? v.map(personName).filter(Boolean) : [];
+  const positionsObject = v => {
+    if (!isObj(v)) return {};
+    const out = {};
+    Object.entries(v).forEach(([k, val]) => { const n = personName(val); if (n) out[k] = n; });
+    return out;
+  };
+
+  function normalizeSubMatch(rawInput, fallback) {
+    if (!isObj(rawInput)) return null;
+    const raw = cleanPublic(rawInput), fb = isObj(fallback) ? fallback : {};
+    const opp = isObj(raw.opponent) ? raw.opponent : {};
+    const out = { ...fb, ...raw };
+    out.opponent_id = asText(first(raw, ['opponent_id', 'opponentId']) || opp.id || (typeof raw.opponent === 'string' ? raw.opponent : '') || fb.opponent_id);
+    out.score = asText(raw.score || fb.score);
+    out.scorers = nameList(first(raw, ['scorers', 'goals'])) || fb.scorers || '';
+    out.assists = nameList(raw.assists) || fb.assists || '';
+    out.goalkeeper = nameList(first(raw, ['goalkeeper', 'goalkeepers', 'gk'])) || fb.goalkeeper || fb.goalkeepers || '';
+    out.yellow_cards = nameList(first(raw, ['yellow_cards', 'yellowCards', 'yellows'])) || fb.yellow_cards || '';
+    out.red_cards = nameList(first(raw, ['red_cards', 'redCards', 'reds'])) || fb.red_cards || '';
+    return out;
+  }
+
+  function normalizeMatch(rawInput, fallback) {
+    if (!isObj(rawInput)) return null;
+    const raw = cleanPublic(rawInput), fb = isObj(fallback) ? cleanPublic(fallback) : {};
+    const externalId = asText(first(raw, ['external_id', 'externalId', 'site_id', 'siteId']));
+    const id = externalId || asText(first(raw, ['id', 'match_id', 'matchId', 'event_id', 'eventId']) || fb.id);
+    const date = dateOnly(first(raw, ['date', 'start_date', 'startDate', 'starts_at', 'startsAt']) || fb.date);
+    if (!id || !date) return null;
+    const opp = isObj(raw.opponent) ? raw.opponent : {};
+    const opponentId = asText(first(raw, ['opponent_id', 'opponentId']) || opp.id || (typeof raw.opponent === 'string' ? raw.opponent : '') || fb.opponent_id || fb.opponent);
+    const opponentName = asText(first(raw, ['opponent_name', 'opponentName']) || opp.name || fb.opponent_name);
+    if (!opponentId && !opponentName && !(Array.isArray(raw.opponents) && raw.opponents.length) && !(Array.isArray(raw.sub_matches) && raw.sub_matches.length)) return null;
+
+    const out = { ...fb, ...raw, id, date };
+    const rawStatus = asText(raw.status || fb.status).toLowerCase();
+    out.status = ['past', 'completed', 'complete', 'finished', 'played'].includes(rawStatus) ? 'past'
+      : ['cancelled', 'canceled'].includes(rawStatus) ? 'cancelled' : 'upcoming';
+    out.time = timeOnly(first(raw, ['time', 'kickoff_time', 'kickoffTime', 'start_time', 'startTime', 'starts_at', 'startsAt']) || fb.time);
+    out.meet_time = timeOnly(first(raw, ['meet_time', 'meetTime', 'meeting_time', 'meetingTime']) || fb.meet_time || fb.meetTime);
+    out.category = asText(first(raw, ['category', 'competition_category', 'competitionCategory']) || fb.category || 'friendly').toLowerCase();
+    out.competition_id = asText(first(raw, ['competition_id', 'competitionId']) || fb.competition_id);
+    out.type = asText(raw.type || fb.type);
+    out.opponent_id = opponentId || opponentName;
+    out.opponent = out.opponent_id;
+    if (opponentName) out.opponent_name = opponentName;
+    if (isObj(raw.opponent_i18n) || isObj(raw.opponentI18n)) out.opponent_i18n = raw.opponent_i18n || raw.opponentI18n;
+    else if (isObj(opp.name_i18n) || isObj(opp.nameI18n)) out.opponent_i18n = opp.name_i18n || opp.nameI18n;
+    const homeRaw = first(raw, ['isHome', 'is_home', 'home']);
+    out.isHome = typeof homeRaw === 'boolean' ? homeRaw
+      : asText(first(raw, ['home_away', 'homeAway'])).toLowerCase() === 'away' ? false
+      : fb.isHome !== false;
+    const gf = asNumber(first(raw, ['goals_for', 'goalsFor', 'score_us', 'scoreUs', 'our_score', 'ourScore']));
+    const ga = asNumber(first(raw, ['goals_against', 'goalsAgainst', 'score_them', 'scoreThem', 'their_score', 'theirScore']));
+    out.score = asText(raw.score) || (gf != null && ga != null ? `${gf} - ${ga}` : (out.status === 'past' ? asText(fb.score) : ''));
+    if (!out.score && out.status === 'upcoming') out.score = 'VS';
+    out.location_id = asText(first(raw, ['location_id', 'locationId', 'venue_id', 'venueId']) || fb.location_id);
+    out.venue = first(raw, ['venue', 'location']) || fb.venue || fb.location || '';
+    out.location = asText(raw.location || fb.location);
+    out.locationI18n = raw.locationI18n || raw.location_i18n || fb.locationI18n || {};
+    out.mapUrl = asText(first(raw, ['mapUrl', 'map_url', 'maps_url', 'mapsUrl']) || fb.mapUrl || fb.map_url);
+    out.formation = asText(raw.formation || fb.formation);
+    out.scorers = nameList(first(raw, ['scorers', 'goals'])) || fb.scorers || '';
+    out.assists = nameList(raw.assists) || fb.assists || '';
+    out.mvp = nameList(first(raw, ['mvp', 'mvps'])) || fb.mvp || '';
+    out.yellow_cards = nameList(first(raw, ['yellow_cards', 'yellowCards', 'yellows'])) || fb.yellow_cards || '';
+    out.red_cards = nameList(first(raw, ['red_cards', 'redCards', 'reds'])) || fb.red_cards || '';
+    out.goalkeepers = nameList(first(raw, ['goalkeepers', 'goalkeeper', 'gk'])) || fb.goalkeepers || fb.goalkeeper || '';
+    out.starters_positions = positionsObject(first(raw, ['starters_positions', 'startersPositions', 'lineup_positions', 'lineupPositions']));
+    if (!Object.keys(out.starters_positions).length) out.starters_positions = positionsObject(fb.starters_positions);
+    out.starters = personArray(raw.starters);
+    if (!out.starters.length) out.starters = personArray(fb.starters);
+    if (!out.starters.length && Object.keys(out.starters_positions).length) out.starters = Object.values(out.starters_positions);
+    out.substitutes_in = personArray(first(raw, ['substitutes_in', 'substitutesIn', 'subs_in', 'subsIn']));
+    if (!out.substitutes_in.length) out.substitutes_in = personArray(fb.substitutes_in);
+    out.substitutes_unused = personArray(first(raw, ['substitutes_unused', 'substitutesUnused', 'unused_substitutes', 'unusedSubstitutes']));
+    if (!out.substitutes_unused.length) out.substitutes_unused = personArray(fb.substitutes_unused);
+    out.bench_details = Array.isArray(first(raw, ['bench_details', 'benchDetails'])) ? first(raw, ['bench_details', 'benchDetails']) : (fb.bench_details || []);
+    out.lineup = personArray(raw.lineup);
+    if (!out.lineup.length) out.lineup = personArray(fb.lineup);
+    if (!out.lineup.length) out.lineup = [...out.starters, ...out.substitutes_in];
+    const rawSubs = first(raw, ['sub_matches', 'subMatches']);
+    out.sub_matches = Array.isArray(rawSubs)
+      ? rawSubs.map((sub, i) => normalizeSubMatch(sub, Array.isArray(fb.sub_matches) ? fb.sub_matches[i] : null)).filter(Boolean)
+      : (Array.isArray(fb.sub_matches) ? fb.sub_matches : []);
+    out.isTriangular = raw.isTriangular === true || raw.is_triangular === true || out.sub_matches.length > 0 || fb.isTriangular === true;
+    out.source = 'app';
+    PRIVATE_KEYS.forEach(k => delete out[k]);
+    return out;
+  }
+
+  function normalizeMatches(payload, fallback) {
+    const rows = extractArray(payload, ['matches', 'fixtures', 'results']);
+    if (!rows || !rows.length) return null;
+    const fb = Array.isArray(fallback) ? fallback : [];
+    const byId = new Map(fb.filter(m => m && m.id != null).map(m => [String(m.id), m]));
+    const byDateOpp = new Map();
+    fb.forEach(m => {
+      if (!m || !m.date) return;
+      [m.opponent_id, m.opponent, m.opponent_name].filter(Boolean).forEach(opp => byDateOpp.set(`${m.date}|${String(opp).toLowerCase()}`, m));
+    });
+    const seen = new Set(), out = [];
+    rows.forEach(row => {
+      if (!isObj(row)) return;
+      const ids = [row.external_id, row.externalId, row.site_id, row.siteId, row.id, row.match_id, row.matchId, row.event_id, row.eventId].filter(v => v != null).map(String);
+      let matchFallback = ids.map(id => byId.get(id)).find(Boolean);
+      if (!matchFallback) {
+        const d = dateOnly(first(row, ['date', 'start_date', 'startDate', 'starts_at', 'startsAt']));
+        const opp = isObj(row.opponent) ? (row.opponent.id || row.opponent.name) : first(row, ['opponent_id', 'opponentId', 'opponent_name', 'opponentName', 'opponent']);
+        if (d && opp) matchFallback = byDateOpp.get(`${d}|${String(opp).toLowerCase()}`);
+      }
+      const m = normalizeMatch(row, matchFallback);
+      if (m && !seen.has(m.id)) { seen.add(m.id); out.push(m); }
+    });
+    return out.length ? out : null;
+  }
+
+  function fetchHubAppEvents() {
+    return fetchApi('events').then(d => {
+      const rows = isObj(d) && (Array.isArray(d.appEvents) || Array.isArray(d.events))
+        ? [...(d.appEvents || []), ...(d.events || [])]
+        : extractArray(d, ['appEvents', 'events']);
+      if (!rows) { sources.events = 'unavailable'; return []; }
+      sources.events = 'app';
+      const map = new Map();
+      rows.forEach(ev => {
+        if (ev && ev.id != null && !map.has(String(ev.id))) map.set(String(ev.id), cleanPublic(ev));
+      });
+      return [...map.values()];
+    });
   }
 
   const normKey = s => String(s || '')
@@ -341,34 +711,70 @@
       .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   }
 
+  let playersPromise = null;
+  let statsPromise = null;
   let mergedMatchesPromise = null;
   let mergedTrainingsPromise = null;
+
+  function loadPlayers() {
+    if (!playersPromise) {
+      playersPromise = Promise.all([fetchApi('roster'), fetchRaw('players')]).then(([payload, fallback]) => {
+        const roster = normalizeRoster(payload, fallback);
+        sources.players = roster ? 'app' : 'fallback';
+        return roster || (Array.isArray(fallback) ? fallback.map(p => normalizePlayer(p, p)).filter(Boolean) : []);
+      });
+    }
+    return playersPromise;
+  }
+
+  function loadStats() {
+    if (!statsPromise) {
+      statsPromise = Promise.all([fetchApi('stats'), fetchRaw('stats')]).then(([payload, fallback]) => {
+        const stats = normalizeStats(payload);
+        sources.stats = stats ? 'app' : 'fallback';
+        return stats || (isObj(fallback) ? fallback : {});
+      });
+    }
+    return statsPromise;
+  }
+
+  function loadMatches() {
+    if (!mergedMatchesPromise) {
+      mergedMatchesPromise = Promise.all([
+        fetchApi('matches'),
+        fetchRaw('matches'),
+        fetchHubAppEvents(),
+        fetchRaw('opponents'),
+        fetchRaw('locations')
+      ]).then(([payload, fallback, appEvs, opp, loc]) => {
+        const appMatches = normalizeMatches(payload, fallback);
+        sources.matches = appMatches ? 'app' : 'fallback';
+        return buildMergedMatches(appMatches || fallback, appEvs, opp, loc);
+      });
+    }
+    return mergedMatchesPromise;
+  }
+
+  function loadTrainings() {
+    if (!mergedTrainingsPromise) {
+      mergedTrainingsPromise = Promise.all([
+        fetchRaw('trainings'),
+        fetchHubAppEvents(),
+        fetchRaw('locations')
+      ]).then(([tr, appEvs, loc]) => buildMergedTrainings(tr, appEvs, loc));
+    }
+    return mergedTrainingsPromise;
+  }
 
   function load(names) {
     const out = {};
     return Promise.all(names.map(n => {
-      if (n === 'matches') {
-        if (!mergedMatchesPromise) {
-          mergedMatchesPromise = Promise.all([
-            fetchRaw('matches'),
-            fetchHubAppEvents(),
-            fetchRaw('opponents'),
-            fetchRaw('locations')
-          ]).then(([m, appEvs, opp, loc]) => buildMergedMatches(m, appEvs, opp, loc));
-        }
-        return mergedMatchesPromise.then(v => { out.matches = v; });
-      }
-      if (n === 'trainings') {
-        if (!mergedTrainingsPromise) {
-          mergedTrainingsPromise = Promise.all([
-            fetchRaw('trainings'),
-            fetchHubAppEvents(),
-            fetchRaw('locations')
-          ]).then(([tr, appEvs, loc]) => buildMergedTrainings(tr, appEvs, loc));
-        }
-        return mergedTrainingsPromise.then(v => { out.trainings = v; });
-      }
-      return fetchRaw(n).then(v => { out[n] = v; });
+      const promise = n === 'players' ? loadPlayers()
+        : n === 'stats' ? loadStats()
+        : n === 'matches' ? loadMatches()
+        : n === 'trainings' ? loadTrainings()
+        : fetchRaw(n);
+      return promise.then(v => { out[n] = v; });
     })).then(() => out);
   }
 
@@ -670,6 +1076,11 @@
 
   window.YC.data = {
     load,
+    sources: () => ({ ...sources }),
+    endpoints: { ...API },
+    competitionList,
+    competitionLabel,
+    normalizeStandings,
     normCat,
     catBadge,
     fmtDate,
