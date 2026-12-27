@@ -783,7 +783,7 @@ def build_calendar(matches, trainings, locations, opponents):
 # (vecchio template, copia-incolla) e normalizza il ?v= degli asset
 # condivisi, cosi' browser/CDN non servono CSS/JS vecchi in cache.
 # Non aggiungere qui la generazione di blocchi di link correlati.
-ASSET_VERSION = '20261228b'
+ASSET_VERSION = '20261228c'
 _RELATED_NAV_RE = re.compile(
     r'\n*<nav[^>]*aria-label="関連ページ"[^>]*>.*?</nav>\n*', re.S)
 

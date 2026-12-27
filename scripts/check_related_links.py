@@ -9,7 +9,9 @@ e nel footer (js/common.js). Questo controllo FALLISCE se:
 - site-extras.css / js/common.js sono linkati senza ?v= (cache vecchia)
   o con versioni incoerenti tra pagine;
 - spariscono i link contestuali attesi da una pagina;
-- il footer perde i link principali o quelli alle pagine lega;
+- il footer perde o aggiunge voci rispetto a quelle originali
+  (prima delle modifiche SEO/link correlati: niente Contatti ne'
+  pagine lega nel footer);
 - generate_seo.py perde la guardia che impedisce di reintrodurre il blocco.
 """
 import glob
@@ -110,15 +112,23 @@ common = open('js/common.js', encoding='utf-8').read()
 for needle in FORBIDDEN:
     if needle in common:
         errors.append(f'js/common.js: forbidden related-links marker: {needle!r}')
-for href in ['about.html', 'players.html', 'stats.html', 'matches.html',
-             'kanagawa-league.html', 'yokohama-league.html',
-             'join.html', 'faq.html', 'privacy.html', 'contact.html',
-             'https://x.com/yokohamacalcio',
-             'https://instagram.com/yokohamacalcio',
-             'https://www.threads.net/@yokohamacalcio',
-             'https://youtube.com/@yokohamacalcio']:
-    if f'href="{href}"' not in common:
-        errors.append(f'js/common.js footer missing link: {href}')
+# Voci footer ESATTE, come prima delle modifiche SEO/link correlati
+# (commit precedente alla PR #17): ordine e destinazioni bloccati.
+# Aggiunte non concordate (Contatti, pagine lega) fanno fallire il check.
+_footer = common[common.index('const footerHtml'):common.index('function insert')]
+_footer_hrefs = re.findall(r'href="([^"]+)"', _footer)
+_expected_footer_hrefs = [
+    'https://x.com/yokohamacalcio',
+    'https://instagram.com/yokohamacalcio',
+    'https://www.threads.net/@yokohamacalcio',
+    'https://youtube.com/@yokohamacalcio?si=NBPkZ0qFxFVrOIof',
+    'about.html', 'index.html#gallery', 'index.html#sponsors',
+    'index.html#shop', 'players.html', 'stats.html', 'matches.html',
+    'join.html', 'faq.html', '${TRIAL}#training', 'privacy.html',
+]
+if _footer_hrefs != _expected_footer_hrefs:
+    errors.append(f'js/common.js footer links differ from original: '
+                  f'{_footer_hrefs} != {_expected_footer_hrefs}')
 
 generator = open('scripts/generate_seo.py', encoding='utf-8').read()
 if 'def ensure_no_related_section' not in generator:
