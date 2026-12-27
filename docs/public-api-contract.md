@@ -1,5 +1,40 @@
 # Contratto API pubbliche YC Hub → sito Yokohama Calcio
 
+## Forma reale dell'app (verificata nel codice YC Hub, 2026-12-28)
+
+Il sito (`js/data.js`) legge **questa** forma, non solo quella storica sotto:
+
+- `/roster` → `{players:[{id, number, name, nameKana, nameRomaji, position,
+  age, originPlace, hometown, photoUrl}]}`. Niente `role`: il gruppo
+  GK/DF/MF/FW si deriva da `position`. `hometown`/`originPlace` sono `null`
+  senza opt-in privacy: il sito non li riempie dal fallback. Se il roster è
+  assente/parziale (<11), rosa storica + età da roster parziale o `/ages`.
+- `/stats` → `{players:[{id, number, name, appearances, starts, minutes,
+  goals, assists, yellowCards, redCards, mvps, gkMatches, gkConceded,
+  cleanSheets}], scorers/assists/appearances/mvps: [...]}` (array, non mappa).
+  Mapping sito: appearances→caps, starts→starters, yellowCards→yellows,
+  redCards→reds, gkConceded→goals_conceded, cleanSheets→clean_sheets.
+  Se l'import storico in app è parziale, per giocatore vale il massimo tra
+  app e `stats.json` storico (contatori cumulativi, mai somma).
+- `/matches` → `{matches:[{id, date, time, competitionId, competition,
+  season, opponentKey, opponentName, opponentNameI18n, opponentLogoUrl,
+  isHome, location, locationI18n, mapUrl, scoreUs, scoreThem, ownGoalsFor,
+  ownGoalsAgainst, resultStatus: scheduled|finished|confirmed, photoUrls,
+  scorers:[{id,number,name,goals}], assists:[{...assists}],
+  mvp:{id,number,name}|null,
+  players:[{id,number,name,appeared,started,minutes,goals,assists,
+  yellowCards,redCards,mvp,positionPlayed}],
+  formation:{scheme,lineup,bench}|null}]}`.
+  Mapping sito: resultStatus finished/confirmed→past, opponentKey→opponent_id,
+  competitionId→categoria originale (league/cup/friendly/tournament) +
+  competition_id, scoreUs/scoreThem→score, formation.scheme→formation,
+  formation.lineup→starters_positions/starters, bench→panchina,
+  players[]→titolari/subentrati/cartellini/portiere, mvp oggetto→nome.
+  Le partite storiche assenti dalla risposta app restano dal fallback
+  `matches.json` finché l'import non è completo (cancellazioni `/events`
+  rispettate): una risposta con sole partite nuove non cancella lo storico.
+
+
 Stato: **contratto atteso dalla fase 2**. Il sito è pronto a leggerlo, ma la PR
 del sito va mergiata **dopo** che YC Hub ha pubblicato e verificato gli endpoint.
 Se il sito arrivasse prima, i JSON locali mantengono online home/rosa/partite,

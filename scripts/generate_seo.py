@@ -777,15 +777,17 @@ def build_calendar(matches, trainings, locations, opponents):
 # ============================================================
 # GUARDIA: NIENTE SEZIONE LINK CORRELATI
 # ============================================================
-# Luca ha chiesto di eliminare la sezione dedicata da tutte le pagine:
-# i link interni restano contestuali nei contenuti e nel footer.
-# Questa guardia rimuove qualsiasi blocco/nav dedicato ricomparso
-# (vecchio template, copia-incolla) e normalizza il ?v= degli asset
-# condivisi, cosi' browser/CDN non servono CSS/JS vecchi in cache.
-# Non aggiungere qui la generazione di blocchi di link correlati.
-ASSET_VERSION = '20261228c'
+# Regola Luca: modifiche all'aspetto del sito solo dopo avergliele chieste
+# in modo chiaro. Niente sezioni, paragrafi di link SEO o voci footer non
+# concordate. Questa guardia rimuove blocchi/nav dedicati e paragrafi
+# .context-links ricomparsi (vecchio template, copia-incolla) e normalizza
+# il ?v= degli asset condivisi, cosi' browser/CDN non servono CSS/JS vecchi.
+# Non aggiungere qui la generazione di blocchi/paragrafi di link correlati.
+ASSET_VERSION = '20261228d'
 _RELATED_NAV_RE = re.compile(
     r'\n*<nav[^>]*aria-label="関連ページ"[^>]*>.*?</nav>\n*', re.S)
+_CONTEXT_LINKS_RE = re.compile(
+    r'[ \t]*<p class="context-links">.*?</p>\n?', re.S)
 
 
 def ensure_no_related_section():
@@ -794,12 +796,14 @@ def ensure_no_related_section():
         with open(full, encoding='utf-8') as f:
             content = f.read()
         new = _RELATED_NAV_RE.sub('\n', content)
+        new = _CONTEXT_LINKS_RE.sub('', new)
         new = re.sub(r'(href="style\.css)(\?v=[^"]*)?"',
                      r'\1?v=' + ASSET_VERSION + '"', new)
         new = re.sub(r'(href="site-extras\.css)(\?v=[^"]*)?"',
                      r'\1?v=' + ASSET_VERSION + '"', new)
-        new = re.sub(r'(src="js/common\.js)(\?v=[^"]*)?"',
-                     r'\1?v=' + ASSET_VERSION + '"', new)
+        for _asset in ('js/common.js', 'js/data.js', 'js/league.js', 'js/ticker.js'):
+            new = re.sub(r'(src="' + re.escape(_asset) + r')(\?v=[^"]*)?"',
+                         r'\1?v=' + ASSET_VERSION + '"', new)
         if new != content:
             write_if_changed(os.path.basename(full), new)
             print(f'🧹 Guardia link correlati/asset → {os.path.basename(full)}')

@@ -574,30 +574,27 @@ a.ticker-item:hover, a.ticker-item:focus-visible { color: #87ceeb; }
 }
 
 /* ---------- 9. FOOTER PROFESSIONALE ---------- */
-/* Footer autocontenuto in questo file versionato: sfondo, container e link
-   NON devono dipendere da style.css (a lungo servito senza ?v=, quindi in
-   cache vecchia). I selettori .footer a:visited hanno specificita' maggiore
-   della regola globale a:visited navy della sezione 14: senza, i link footer
-   gia' visitati diventavano navy su navy, cioe' invisibili. */
-.footer { background: linear-gradient(180deg, #003c82 0%, #00224a 100%); color: #cbd5e1; border-top: 4px solid var(--primary-sky, #12A0D7); text-align: left; padding: 48px 0 20px; font-size: .9rem; }
+/* Aspetto originale del footer (prima delle modifiche SEO/link correlati):
+   stessi colori, spazi e griglia. In questo file versionato restano solo
+   sfondo/container (anti-cache) e i selettori :visited con gli STESSI
+   colori originali, cosi' i link gia' visitati non spariscono. */
+.footer { background: var(--dark-navy, #003c82); color: #94a3b8; border-top: 4px solid var(--primary-sky, #12A0D7); text-align: left; padding: 48px 0 20px; font-size: .9rem; }
 .footer .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
 .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 32px; }
 .footer-logo { display: flex; align-items: center; gap: 10px; color: #fff; font-family: var(--font-brand, 'Bebas Neue', sans-serif); font-size: 1.5rem; letter-spacing: 1.5px; margin-bottom: 10px; }
 .footer-logo img { display: block; flex-shrink: 0; }
-.footer-logo span { color: #87ceeb; }
-.footer-brand p { color: #cbd5e1; font-size: .88rem; line-height: 1.6; max-width: 320px; }
-.footer-social { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-.footer a, .footer a:visited { color: #cbd5e1; text-decoration: none; }
-.footer-social a, .footer-social a:visited { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; transition: all .2s; }
+.footer-logo span { color: var(--primary-sky, #12A0D7); }
+.footer-brand p { color: #94a3b8; font-size: .88rem; line-height: 1.6; max-width: 320px; }
+.footer-social { display: flex; gap: 10px; margin-top: 14px; }
+.footer a, .footer a:visited { color: #94a3b8; text-decoration: none; }
+.footer-social a, .footer-social a:visited { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; transition: all .2s; }
 .footer-social a:hover, .footer-social a:focus-visible { background: var(--primary-sky, #12A0D7); border-color: var(--primary-sky, #12A0D7); color: #fff; }
-.footer-col h4 { color: #fff; font-size: .85rem; letter-spacing: 1px; text-transform: uppercase; margin: 0 0 12px; }
-.footer-col a, .footer-col a:visited { display: block; color: #cbd5e1; font-size: .9rem; line-height: 1.45; padding: 6px 0; }
-.footer-col a:hover, .footer-col a:focus-visible { color: #87ceeb; text-decoration: underline; text-underline-offset: 3px; }
+.footer-col h4 { color: #fff; font-size: .85rem; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+.footer-col a, .footer-col a:visited { display: block; color: #94a3b8; text-decoration: none; font-size: .9rem; padding: 4px 0; }
+.footer-col a:hover, .footer-col a:focus-visible { color: #87ceeb; }
 .footer-partners-label { color: #94a3b8; font-size: .72rem; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
-.footer-copy { text-align: center; color: #94a3b8; font-size: .8rem; margin: 32px 20px 0; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.14); }
-@media (max-width: 800px) { .footer { padding: 40px 0 18px; } .footer-grid { grid-template-columns: 1fr 1fr; gap: 26px 20px; } .footer-brand { grid-column: 1 / -1; } .footer-brand p { max-width: none; } }
-@media (max-width: 520px) { .footer-grid { gap: 22px 16px; } .footer-col a, .footer-col a:visited { font-size: .88rem; padding: 7px 0; } .footer-social a, .footer-social a:visited { width: 42px; height: 42px; } }
-@media (max-width: 360px) { .footer-grid { grid-template-columns: 1fr; } }
+.footer-copy { text-align: center; color: #64748b; font-size: .8rem; margin: 32px 20px 0; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.1); }
+@media (max-width: 800px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-brand { grid-column: 1 / -1; } }
 
 /* ---------- 10. INTESTAZIONE PAGINA + KPI ---------- */
 .page-hero { background: linear-gradient(135deg, #00224a 0%, #003c82 100%); color: #fff; padding: 38px 0 30px; border-bottom: 3px solid #87ceeb; }
@@ -778,12 +775,3 @@ textarea.form-control { height: auto; min-height: 120px; padding: 12px 14px; }
 .stats-section-title { font-family: var(--font-brand, 'Bebas Neue', sans-serif); font-size: 1.7rem; color: var(--dark-navy, #003c82); border-bottom: 3px solid var(--dark-navy, #003c82); padding-bottom: 8px; margin: 40px 0 22px; display: flex; align-items: center; gap: 10px; letter-spacing: 1px; }
 .stats-section-title i { color: var(--primary-sky, #87ceeb); }
 @media (max-width: 600px) { .stats-table th, .stats-table td { padding: 8px 4px; font-size: .76rem; } }
-/* ---------- 14. LINK INTERNI CONTESTUALI (niente blocco dedicato) ---------- */
-a { color: var(--dark-navy,#003c82); }
-a:visited { color: var(--dark-navy,#003c82); }
-/* Aree scure: mai navy su navy per i link visitati (footer: sezione 9). */
-.top-bar a, .top-bar a:visited, .news-ticker-bar a, .news-ticker-bar a:visited { color: #e2e8f0; }
-.context-links { margin: 18px 0 22px; line-height: 1.9; color: #334155; }
-.context-links a, .context-links a:visited { color: var(--dark-navy,#003c82); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.context-links a:hover, .context-links a:focus-visible { color: #0284c7; }
-.context-links a:focus-visible { outline: 3px solid #0284c7; outline-offset: 2px; }
