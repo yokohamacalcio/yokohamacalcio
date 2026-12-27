@@ -82,6 +82,17 @@
     return Number.isFinite(n) ? n : null;
   };
   const asText = v => (v == null ? '' : String(v).trim());
+  /* Provenienza strutturata {ja,it,en,es} da YC Hub: solo lingue note,
+     testo breve. null se assente: il sito ricade su hometown/dizionario. */
+  const cleanI18n = v => {
+    if (!isObj(v)) return null;
+    const out = {};
+    ['ja', 'it', 'en', 'es'].forEach(k => {
+      const t = asText(v[k]).slice(0, 60);
+      if (t) out[k] = t;
+    });
+    return Object.keys(out).length ? out : null;
+  };
   const dateOnly = v => {
     const m = asText(v).match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
     return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
@@ -141,6 +152,13 @@
     const hometownKeys = ['hometown', 'originPlace', 'origin_place', 'origin', 'prefecture'];
     out.hometown = hometownKeys.some(k => has(raw, k))
       ? asText(first(raw, hometownKeys)) : asText(fb.hometown);
+    /* hometown_i18n: se l'app lo invia (anche null = opt-in spento) è
+       autoritativo e non si ricade sul fallback storico; il rendering
+       mostra la lingua selezionata con fallback giapponese. */
+    const hometownI18nKeys = ['hometown_i18n', 'originPlaceI18n', 'origin_place_i18n'];
+    out.hometown_i18n = hometownI18nKeys.some(k => has(raw, k))
+      ? cleanI18n(first(raw, hometownI18nKeys))
+      : cleanI18n(first(fb, hometownI18nKeys));
     out.photo = asText(first(raw, ['photo', 'photo_url', 'photoUrl', 'avatar_url', 'avatarUrl']) || (!has(raw, 'photo') ? fb.photo : '')) || null;
     out.caps = asNumber(first(raw, ['caps', 'appearances', 'apps']));
     if (out.caps == null && !has(raw, 'caps')) out.caps = asNumber(fb.caps) || 0;
@@ -865,6 +883,9 @@
           if (photo) target.photo = photo;
           if (has(row, 'hometown') || has(row, 'originPlace')) {
             target.hometown = asText(first(row, ['hometown', 'originPlace', 'origin_place']));
+          }
+          if (has(row, 'hometown_i18n') || has(row, 'originPlaceI18n')) {
+            target.hometown_i18n = cleanI18n(first(row, ['hometown_i18n', 'originPlaceI18n', 'origin_place_i18n']));
           }
         });
         return base;

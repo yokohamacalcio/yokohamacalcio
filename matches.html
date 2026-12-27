@@ -464,7 +464,7 @@ YC.register({
     'm.win': '勝', 'm.draw': '分', 'm.loss': '負',
     'm.view_cards': 'カード', 'm.view_calendar': 'カレンダー',
     'm.ics_all': '今後の日程を一括保存 (.ics)',
-    'm.prev_month': '前の月', 'm.next_month': '次の月', 'm.today': '今月', 'm.jump_next': '次戦の月へ',
+    'm.prev_month': '前の月', 'm.next_month': '次の月', 'm.today': '今月', 'm.jump_next': '次戦の月へ', 'm.jump_past': '直近の結果へ',
     'm.no_month_matches': 'この月の試合予定・結果はありません。',
     'm.legend_up': '試合予定', 'm.legend_w': '勝', 'm.legend_d': '分', 'm.legend_l': '負', 'm.comp_total': '全大会'
   },
@@ -481,7 +481,7 @@ YC.register({
     'm.win': 'V', 'm.draw': 'N', 'm.loss': 'P',
     'm.view_cards': 'Schede', 'm.view_calendar': 'Calendario',
     'm.ics_all': 'Scarica calendario (.ics)',
-    'm.prev_month': 'Mese precedente', 'm.next_month': 'Mese successivo', 'm.today': 'Oggi', 'm.jump_next': 'Prossima partita',
+    'm.prev_month': 'Mese precedente', 'm.next_month': 'Mese successivo', 'm.today': 'Oggi', 'm.jump_next': 'Prossima partita', 'm.jump_past': 'Ultimi risultati',
     'm.no_month_matches': 'Nessuna partita in questo mese.',
     'm.legend_up': 'In programma', 'm.legend_w': 'Vittoria', 'm.legend_d': 'Pareggio', 'm.legend_l': 'Sconfitta', 'm.comp_total': 'Tutte le competizioni'
   },
@@ -498,7 +498,7 @@ YC.register({
     'm.win': 'W', 'm.draw': 'D', 'm.loss': 'L',
     'm.view_cards': 'Cards', 'm.view_calendar': 'Calendar',
     'm.ics_all': 'Download schedule (.ics)',
-    'm.prev_month': 'Previous month', 'm.next_month': 'Next month', 'm.today': 'Today', 'm.jump_next': 'Next match month',
+    'm.prev_month': 'Previous month', 'm.next_month': 'Next month', 'm.today': 'Today', 'm.jump_next': 'Next match month', 'm.jump_past': 'Latest results',
     'm.no_month_matches': 'No matches scheduled this month.',
     'm.legend_up': 'Upcoming', 'm.legend_w': 'Win', 'm.legend_d': 'Draw', 'm.legend_l': 'Loss', 'm.comp_total': 'All competitions'
   }
@@ -783,6 +783,11 @@ function renderCalendarView(filteredMatches, nextMatchId) {
   const monthTitle = fmt({ year: 'numeric', month: 'long' }, new Date(Date.UTC(y, m - 1, 1)));
   const nextUpcoming = filteredMatches.find(item => item.status === 'upcoming');
   const nextYm = nextUpcoming ? nextUpcoming.date.slice(0, 7) : '';
+  /* Ultimo mese con risultati: il calendario apre sulla prossima
+     partita, senza questo salto le partite passate sembrano assenti. */
+  const pastMatches = filteredMatches.filter(item => item.status !== 'upcoming' && item.date);
+  const lastPastYm = pastMatches.length
+    ? pastMatches.map(item => item.date.slice(0, 7)).sort().pop() : '';
 
   const agendaHtml = monthMatches.length
     ? `<div class="match-list">${monthMatches.map(item => {
@@ -802,6 +807,7 @@ function renderCalendarView(filteredMatches, nextMatchId) {
       <div class="cal-quick-row">
         ${ui.calMonth !== curYm ? `<button type="button" class="cal-quick-btn" data-cal-jump="${curYm}">${esc(t('m.today'))}</button>` : ''}
         ${nextYm && ui.calMonth !== nextYm ? `<button type="button" class="cal-quick-btn" data-cal-jump="${nextYm}">${esc(t('m.jump_next'))}</button>` : ''}
+        ${lastPastYm && ui.calMonth !== lastPastYm ? `<button type="button" class="cal-quick-btn" data-cal-jump="${lastPastYm}">${esc(t('m.jump_past'))}</button>` : ''}
       </div>
       <div class="cal-grid">${head}${cells}</div>
       <div class="cal-legend">
