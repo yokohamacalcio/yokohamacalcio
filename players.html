@@ -151,28 +151,6 @@
 .card-actions button.share { background: #e0f2fe; color: #075985; }
 .card-actions button i { color: #87ceeb; } .card-actions button.share i { color: #0284c7; }
 .no-results { text-align: center; color: #64748b; padding: 40px 10px; font-weight: 600; }
-.past-matches { margin-top: 34px; }
-.past-match-list { display: grid; gap: 8px; }
-.past-match-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; color: inherit; text-decoration: none; }
-.past-match-row:hover { border-color: var(--primary-sky); }
-.past-match-date { color: #64748b; font-size: .8rem; font-weight: 700; min-width: 118px; }
-.past-match-opp { flex: 1; font-weight: 700; color: var(--dark-navy); }
-.past-match-score { font-weight: 800; color: var(--dark-navy); }
-.past-match-res { width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: .72rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
-.past-match-res.W { background: #16a34a; } .past-match-res.D { background: #f59e0b; } .past-match-res.L { background: #ef4444; }
-.past-match-all { display: inline-block; margin-top: 12px; font-weight: 700; }
-.past-match-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
-.past-match-item summary.past-match-row { border: none; cursor: pointer; list-style: none; }
-.past-match-item summary::-webkit-details-marker { display: none; }
-.past-match-chev { color: #64748b; transition: transform .2s; }
-.past-match-item[open ] .past-match-chev { transform: rotate(180deg); }
-.past-match-details { border-top: 1px solid #e2e8f0; padding: 10px 14px 12px; display: grid; gap: 6px; font-size: .88rem; }
-.past-match-details .line { display: flex; gap: 8px; align-items: flex-start; }
-.past-match-details .line i { width: 16px; text-align: center; color: var(--primary-sky); margin-top: 2px; }
-.past-lineup-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.past-lineup-chips span { background: #f1f5f9; border-radius: 999px; padding: 2px 9px; font-size: .78rem; font-weight: 600; }
-.past-lineup-chips b { color: var(--primary-sky); margin-right: 5px; }
-@media (max-width: 600px) { .past-match-date { min-width: 92px; } }
 
 /* Toast Copia Link */
 .toast-copy { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: #00224a; color: #fff; padding: 10px 20px; border-radius: 999px; font-size: .85rem; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.3); border: 1px solid rgba(135,206,235,.4); display: flex; align-items: center; gap: 8px; opacity: 0; visibility: hidden; transition: all .25s ease; z-index: 10000; pointer-events: none; }
@@ -263,7 +241,6 @@
   <div class="pill-row" id="rolePills" role="group"></div>
 
   <div id="playersRoot"></div>
-  <section class="past-matches" id="pastMatches" hidden></section>
 </div></div></main>
 
 <div class="heatmap-modal" id="heatmapModal" aria-hidden="true">
@@ -287,9 +264,9 @@
 <script>YC.mountFooter()</script>
 <script>
 YC.register({
-  ja: { 'p.title': '選手名鑑', 'p.intro': 'カードをタップすると詳細・個人成績をご覧いただけます。', 'p.search': '名前・背番号・ポジションで検索', 'p.all': 'すべて', 'p.gk': 'GK', 'p.df': 'DF', 'p.mf': 'MF', 'p.fw': 'FW', 'p.sec_gk': 'GOALKEEPER', 'p.sec_df': 'DEFENDER', 'p.sec_mf': 'MIDFIELDER', 'p.sec_fw': 'FORWARD', 'p.none': '該当する選手がいません。', 'p.k_total': '登録選手', 'p.k_age': '平均年齢', 'p.k_nat': '国・地域', 'p.k_goals': 'チーム得点', 'p.k_captain': 'キャプテン', 'p.years': '歳', 'p.sort_number': '背番号順', 'p.sort_name': '名前順', 'p.sort_caps': '出場数順', 'p.sort_goals': '得点＋アシスト順', 'p.sort_age': '年齢順', 'p.role': '役割:', 'p.hometown': '出身地:', 'p.age': '年齢:', 'p.caps': '出場 (先発/途中):', 'p.goals': '得点:', 'p.assists': 'アシスト:', 'p.conceded': '失点:', 'p.clean': 'クリーンシート:', 'p.yellows': '警告:', 'p.reds': '退場:', 'p.flip': '詳細・個人成績', 'p.back': '戻る', 'p.share': '共有', 'p.heat': '起用ポジション', 'p.copied': 'リンクをコピーしました！', 'p.hm_legend': '使用率:', 'p.hm_sub': '起用ポジション', 'p.hm_none': '起用ポジションの記録がありません。', 'p.apps': '試合出場', 'p.past_matches': '過去の試合結果', 'p.past_all': 'すべての試合結果を見る', 'p.d_venue': '会場', 'p.d_scorers': '得点者', 'p.d_assists': 'アシスト', 'p.d_mvp': 'MVP', 'p.d_yellow': '警告', 'p.d_red': '退場', 'p.d_gk': 'GK（失点）', 'p.d_formation': '布陣', 'p.d_starters': '先発', 'p.d_subs': '途中出場' },
-  it: { 'p.title': 'Rosa', 'p.intro': 'Tocca una scheda per vedere i dettagli e le statistiche personali.', 'p.search': 'Cerca per nome, numero o ruolo', 'p.all': 'Tutti', 'p.gk': 'Portieri', 'p.df': 'Difensori', 'p.mf': 'Centrocampisti', 'p.fw': 'Attaccanti', 'p.sec_gk': 'PORTIERI', 'p.sec_df': 'DIFENSORI', 'p.sec_mf': 'CENTROCAMPISTI', 'p.sec_fw': 'ATTACCANTI', 'p.none': 'Nessun giocatore trovato.', 'p.k_total': 'Giocatori', 'p.k_age': 'Età media', 'p.k_nat': 'Nazionalità', 'p.k_goals': 'Gol di squadra', 'p.k_captain': 'Capitano', 'p.years': 'anni', 'p.sort_number': 'Per numero', 'p.sort_name': 'Per nome', 'p.sort_caps': 'Per presenze', 'p.sort_goals': 'Per gol + assist', 'p.sort_age': 'Per età', 'p.role': 'Ruolo:', 'p.hometown': 'Origine:', 'p.age': 'Età:', 'p.caps': 'Presenze (Tit/Sub):', 'p.goals': 'Gol:', 'p.assists': 'Assist:', 'p.conceded': 'Gol subiti:', 'p.clean': 'Porta inviolata:', 'p.yellows': 'Amm:', 'p.reds': 'Esp:', 'p.flip': 'Dettagli & Stats', 'p.back': 'Indietro', 'p.share': 'Condividi', 'p.heat': 'Ruoli in campo', 'p.copied': 'Link copiato!', 'p.hm_legend': 'Frequenza:', 'p.hm_sub': 'Ruoli in campo', 'p.hm_none': 'Nessun ruolo registrato.', 'p.apps': 'presenze', 'p.past_matches': 'Partite passate', 'p.past_all': 'Vedi tutti i risultati', 'p.d_venue': 'Campo', 'p.d_scorers': 'Marcatori', 'p.d_assists': 'Assist', 'p.d_mvp': 'MVP', 'p.d_yellow': 'Ammoniti', 'p.d_red': 'Espulsi', 'p.d_gk': 'Portiere (subiti)', 'p.d_formation': 'Formazione', 'p.d_starters': 'Titolari', 'p.d_subs': 'Subentrati' },
-  en: { 'p.title': 'Squad', 'p.intro': 'Tap a card to see details and personal stats.', 'p.search': 'Search by name, number or position', 'p.all': 'All', 'p.gk': 'GK', 'p.df': 'DF', 'p.mf': 'MF', 'p.fw': 'FW', 'p.sec_gk': 'GOALKEEPERS', 'p.sec_df': 'DEFENDERS', 'p.sec_mf': 'MIDFIELDERS', 'p.sec_fw': 'FORWARDS', 'p.none': 'No players found.', 'p.k_total': 'Players', 'p.k_age': 'Average age', 'p.k_nat': 'Nationalities', 'p.k_goals': 'Team goals', 'p.k_captain': 'Captain', 'p.years': 'yrs', 'p.sort_number': 'By number', 'p.sort_name': 'By name', 'p.sort_caps': 'By appearances', 'p.sort_goals': 'By goals + assists', 'p.sort_age': 'By age', 'p.role': 'Position:', 'p.hometown': 'Hometown:', 'p.age': 'Age:', 'p.caps': 'Caps (GS/Sub):', 'p.goals': 'Goals:', 'p.assists': 'Assists:', 'p.conceded': 'Goals conceded:', 'p.clean': 'Clean sheets:', 'p.yellows': 'Yellows:', 'p.reds': 'Reds:', 'p.flip': 'Stats & Details', 'p.back': 'Back', 'p.share': 'Share', 'p.heat': 'Positions', 'p.copied': 'Link copied!', 'p.hm_legend': 'Usage:', 'p.hm_sub': 'Positions played', 'p.hm_none': 'No positions recorded yet.', 'p.apps': 'apps', 'p.past_matches': 'Past matches', 'p.past_all': 'See all results', 'p.d_venue': 'Venue', 'p.d_scorers': 'Scorers', 'p.d_assists': 'Assists', 'p.d_mvp': 'MVP', 'p.d_yellow': 'Yellow cards', 'p.d_red': 'Red cards', 'p.d_gk': 'GK (conceded)', 'p.d_formation': 'Formation', 'p.d_starters': 'Starters', 'p.d_subs': 'Substitutes' }
+  ja: { 'p.title': '選手名鑑', 'p.intro': 'カードをタップすると詳細・個人成績をご覧いただけます。', 'p.search': '名前・背番号・ポジションで検索', 'p.all': 'すべて', 'p.gk': 'GK', 'p.df': 'DF', 'p.mf': 'MF', 'p.fw': 'FW', 'p.sec_gk': 'GOALKEEPER', 'p.sec_df': 'DEFENDER', 'p.sec_mf': 'MIDFIELDER', 'p.sec_fw': 'FORWARD', 'p.none': '該当する選手がいません。', 'p.k_total': '登録選手', 'p.k_age': '平均年齢', 'p.k_nat': '国・地域', 'p.k_goals': 'チーム得点', 'p.k_captain': 'キャプテン', 'p.years': '歳', 'p.sort_number': '背番号順', 'p.sort_name': '名前順', 'p.sort_caps': '出場数順', 'p.sort_goals': '得点＋アシスト順', 'p.sort_age': '年齢順', 'p.role': '役割:', 'p.hometown': '出身地:', 'p.age': '年齢:', 'p.caps': '出場 (先発/途中):', 'p.goals': '得点:', 'p.assists': 'アシスト:', 'p.conceded': '失点:', 'p.clean': 'クリーンシート:', 'p.yellows': '警告:', 'p.reds': '退場:', 'p.flip': '詳細・個人成績', 'p.back': '戻る', 'p.share': '共有', 'p.heat': '起用ポジション', 'p.copied': 'リンクをコピーしました！', 'p.hm_legend': '使用率:', 'p.hm_sub': '起用ポジション', 'p.hm_none': '起用ポジションの記録がありません。', 'p.apps': '試合出場' },
+  it: { 'p.title': 'Rosa', 'p.intro': 'Tocca una scheda per vedere i dettagli e le statistiche personali.', 'p.search': 'Cerca per nome, numero o ruolo', 'p.all': 'Tutti', 'p.gk': 'Portieri', 'p.df': 'Difensori', 'p.mf': 'Centrocampisti', 'p.fw': 'Attaccanti', 'p.sec_gk': 'PORTIERI', 'p.sec_df': 'DIFENSORI', 'p.sec_mf': 'CENTROCAMPISTI', 'p.sec_fw': 'ATTACCANTI', 'p.none': 'Nessun giocatore trovato.', 'p.k_total': 'Giocatori', 'p.k_age': 'Età media', 'p.k_nat': 'Nazionalità', 'p.k_goals': 'Gol di squadra', 'p.k_captain': 'Capitano', 'p.years': 'anni', 'p.sort_number': 'Per numero', 'p.sort_name': 'Per nome', 'p.sort_caps': 'Per presenze', 'p.sort_goals': 'Per gol + assist', 'p.sort_age': 'Per età', 'p.role': 'Ruolo:', 'p.hometown': 'Origine:', 'p.age': 'Età:', 'p.caps': 'Presenze (Tit/Sub):', 'p.goals': 'Gol:', 'p.assists': 'Assist:', 'p.conceded': 'Gol subiti:', 'p.clean': 'Porta inviolata:', 'p.yellows': 'Amm:', 'p.reds': 'Esp:', 'p.flip': 'Dettagli & Stats', 'p.back': 'Indietro', 'p.share': 'Condividi', 'p.heat': 'Ruoli in campo', 'p.copied': 'Link copiato!', 'p.hm_legend': 'Frequenza:', 'p.hm_sub': 'Ruoli in campo', 'p.hm_none': 'Nessun ruolo registrato.', 'p.apps': 'presenze' },
+  en: { 'p.title': 'Squad', 'p.intro': 'Tap a card to see details and personal stats.', 'p.search': 'Search by name, number or position', 'p.all': 'All', 'p.gk': 'GK', 'p.df': 'DF', 'p.mf': 'MF', 'p.fw': 'FW', 'p.sec_gk': 'GOALKEEPERS', 'p.sec_df': 'DEFENDERS', 'p.sec_mf': 'MIDFIELDERS', 'p.sec_fw': 'FORWARDS', 'p.none': 'No players found.', 'p.k_total': 'Players', 'p.k_age': 'Average age', 'p.k_nat': 'Nationalities', 'p.k_goals': 'Team goals', 'p.k_captain': 'Captain', 'p.years': 'yrs', 'p.sort_number': 'By number', 'p.sort_name': 'By name', 'p.sort_caps': 'By appearances', 'p.sort_goals': 'By goals + assists', 'p.sort_age': 'By age', 'p.role': 'Position:', 'p.hometown': 'Hometown:', 'p.age': 'Age:', 'p.caps': 'Caps (GS/Sub):', 'p.goals': 'Goals:', 'p.assists': 'Assists:', 'p.conceded': 'Goals conceded:', 'p.clean': 'Clean sheets:', 'p.yellows': 'Yellows:', 'p.reds': 'Reds:', 'p.flip': 'Stats & Details', 'p.back': 'Back', 'p.share': 'Share', 'p.heat': 'Positions', 'p.copied': 'Link copied!', 'p.hm_legend': 'Usage:', 'p.hm_sub': 'Positions played', 'p.hm_none': 'No positions recorded yet.', 'p.apps': 'apps' }
 });
 YC.boot({ title: { ja: '選手名鑑・メンバー一覧 | Yokohama Calcio', it: 'Rosa & Giocatori | Yokohama Calcio', en: 'Players & Squad Roster | Yokohama Calcio' } });
 
@@ -304,7 +281,7 @@ const ROLE_ICON = { gk: 'fa-mitten', df: 'fa-shield-alt', mf: 'fa-running', fw: 
 const POS = { GK:[50,92], LB:[16,78], CB:[50,82], RB:[84,78], LWB:[16,64], DM:[50,64], RWB:[84,64], LM:[16,46], CM:[50,46], RM:[84,46], LW:[16,28], AM:[50,28], RW:[84,28], ST:[50,16] };
 const ALIAS = { SB:'RB', SH:'RM', FW:'ST', CF:'ST', CAM:'AM', 'AM-L':'LW', 'AM-R':'RW', 'AM-C':'AM' };
 
-let P = [], S = {}, PAST = [], OPP = {}, LOC = {}, ui = { q: '', sort: 'number', role: 'all' }, ready = false, toastTimer = null;
+let P = [], S = {}, ui = { q: '', sort: 'number', role: 'all' }, ready = false, toastTimer = null;
 const L = () => YC.lang();
 const esc = YC.escapeHtml;
 
@@ -485,68 +462,6 @@ function toggleFlip(cardEl, force) {
   });
 }
 
-/* Calendario partite passate: stessa fonte dati di matches.html
-   (YC Hub + storico fallback in js/data.js), ultime 10, link al dettaglio. */
-function renderPast() {
-  const box = document.getElementById('pastMatches');
-  if (!box) return;
-  const lang = L(), t = YC.t, d = YC.data;
-  if (!PAST.length) { box.hidden = true; box.innerHTML = ''; return; }
-  const tx = txt => esc(d.translatePlayerText(txt || '', lang, P));
-  const line = (icon, label, html, style) => html
-    ? `<div class="line"><i class="fas ${icon}"${style ? ` style="${style}"` : ''}></i><span><b>${label}:</b> ${html}</span></div>` : '';
-  const detail = m => {
-    const sub = (key, alt) => (m.sub_matches || []).map(x => x[key] || (alt ? x[alt] : '')).filter(Boolean).join(', ');
-    const loc = d.locInfo(m.location_id, m.venue || m.locationI18n || m.location, lang, LOC, m.mapUrl);
-    let h = line('fa-map-marker-alt', t('p.d_venue'), loc.name && loc.name !== '-' ? esc(loc.name) : '');
-    h += line('fa-futbol', t('p.d_scorers'), tx(m.scorers || sub('scorers')))
-      + line('fa-shoe-prints', t('p.d_assists'), tx(m.assists || sub('assists')))
-      + line('fa-star', t('p.d_mvp'), tx(m.mvp), 'color:#f59e0b')
-      + line('fa-square', t('p.d_yellow'), tx(m.yellow_cards || sub('yellow_cards')), 'color:#eab308')
-      + line('fa-square', t('p.d_red'), tx(m.red_cards || sub('red_cards')), 'color:#ef4444')
-      + line('fa-mitten', t('p.d_gk'), tx(m.goalkeepers || sub('goalkeepers', 'goalkeeper')))
-      + line('fa-chess-board', t('p.d_formation'), m.formation ? esc(m.formation) : '');
-    const sp = m.starters_positions || {};
-    if (Object.keys(sp).length) {
-      const chips = Object.entries(sp).map(([slot, n]) => {
-        const pl = d.findPlayer(P, n);
-        return `<span><b>${esc(slot)}</b>${esc(pl ? d.playerName(pl, lang) : n)}</span>`;
-      }).join('');
-      h += `<div class="line"><i class="fas fa-users"></i><span><b>${t('p.d_starters')}</b><div class="past-lineup-chips">${chips}</div></span></div>`;
-    } else if ((m.starters || []).length) {
-      h += line('fa-users', t('p.d_starters'),
-        m.starters.map(n => { const pl = d.findPlayer(P, n); return esc(pl ? d.playerName(pl, lang) : n); }).join(', '));
-    }
-    const subs = (m.substitutes_in || []).map(n => {
-      const pl = d.findPlayer(P, n);
-      return esc(pl ? d.playerName(pl, lang) : n);
-    });
-    if (subs.length) h += line('fa-right-left', t('p.d_subs'), subs.join(', '));
-    return h;
-  };
-  const rows = PAST.slice(0, 10).map(m => {
-    const opp = d.oppInfo(m, lang, OPP);
-    const sc = d.scoreParts(m);
-    const res = d.result(m);
-    const home = m.isHome !== false;
-    const label = home ? `Yokohama Calcio ${sc.left} ${opp.name}` : `${opp.name} ${sc.left} Yokohama Calcio`;
-    const badge = d.catBadge(m.category, lang);
-    return `<details class="past-match-item" id="past-${esc(m.id)}">
-      <summary class="past-match-row">
-        <span class="past-match-date">${esc(d.fmtDate(m.date, lang, { year: 'numeric', month: 'short', day: 'numeric', weekday: undefined }))}</span>
-        <span class="past-match-opp">${esc(label)} <small style="color:#64748b;font-weight:600">${esc(badge.label)}</small></span>
-        ${res ? `<span class="past-match-res ${res}">${res}</span>` : ''}
-        <i class="fas fa-chevron-down past-match-chev" aria-hidden="true"></i>
-      </summary>
-      <div class="past-match-details">${detail(m)}</div>
-    </details>`;
-  }).join('');
-  box.innerHTML = `<h2 class="role-title"><i class="fas fa-history"></i> ${t('p.past_matches')} <small>(${PAST.length})</small></h2>
-    <div class="past-match-list">${rows}</div>
-    <a class="past-match-all" href="matches.html">${t('p.past_all')} →</a>`;
-  box.hidden = false;
-}
-
 function render() {
   const root = document.getElementById('playersRoot'), t = YC.t;
   document.getElementById('sort').innerHTML = ['number', 'name', 'caps', 'goals', 'age'].map(k => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${t('p.sort_' + k)}</option>`).join('');
@@ -560,7 +475,6 @@ function render() {
     html += `<section class="role-group"><h2 class="role-title"><i class="fas ${ROLE_ICON[r] || 'fa-user'}"></i> ${t('p.sec_' + r)} <small>(${list.length})</small></h2><div class="players-grid">${list.map(card).join('')}</div></section>`;
   });
   root.innerHTML = html || `<p class="no-results">${t('p.none')}</p>`;
-  renderPast();
 }
 
 /* --- Interazioni --- */
@@ -640,14 +554,9 @@ function openHash() {
 
 const wrap = document.getElementById('playersWrap');
 
-YC.data.load(['players', 'stats', 'matches', 'opponents', 'locations']).then(d => {
+YC.data.load(['players', 'stats']).then(d => {
   P = (d && Array.isArray(d.players) ? d.players : []).filter(p => p && p.role !== 'staff' && ROLES.includes(p.role));
   S = (d && d.stats && d.stats.players) || {};
-  OPP = (d && d.opponents) || {};
-  LOC = (d && d.locations) || {};
-  PAST = ((d && Array.isArray(d.matches)) ? d.matches : [])
-    .filter(m => m && (m.status === 'past' || m.status === 'completed' || m.status === 'live'))
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   ready = true;
   render();
   wrap.classList.remove('is-loading');

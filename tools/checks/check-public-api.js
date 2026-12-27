@@ -234,16 +234,24 @@ function loadData(api) {
   assert.ok(appMatch.goalkeepers.includes('例1'), 'portiere da positionPlayed GK');
   assert.ok(out.matches.some(m => m.id === 'match-1'),
     'storico fallback resta se app ha solo partite nuove');
-  /* Calendario partite passate (players.html + vista calendario
-     matches.html): i dati passati ci sono anche se l'app invia solo
-     partite nuove; la sezione in players.html non esisteva, non era
-     un dato rotto. */
+  /* Dati partite passate per matches.html: ci sono anche se l'app invia
+     solo partite nuove. La sottosezione ultime partite NON va sul sito
+     (decisione Luca: è in app, scheda giocatore); guardia anti-regressione
+     su players.html/matches.html. */
   const pastForCalendar = out.matches
     .filter(m => m.status === 'past' || m.status === 'completed' || m.status === 'live')
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  assert.ok(pastForCalendar.length >= 2, 'partite passate presenti per il calendario');
+  assert.ok(pastForCalendar.length >= 2, 'partite passate presenti per matches.html');
   assert.strictEqual(pastForCalendar[0].id, 'app-match-1', 'ultimo risultato in testa');
   assert.ok(pastForCalendar.some(m => m.id === 'match-1'), 'storico passato nel calendario');
+  const playersHtml = fs.readFileSync(path.join(root, 'players.html'), 'utf8');
+  const matchesHtml = fs.readFileSync(path.join(root, 'matches.html'), 'utf8');
+  assert.ok(!playersHtml.includes('pastMatches') && !playersHtml.includes('renderPast'),
+    'niente sottosezione ultime partite in players.html (è in app)');
+  assert.ok(!matchesHtml.includes('jump_past') && !matchesHtml.includes('lastPastYm'),
+    'niente salto ultimi risultati non concordato in matches.html');
+  assert.ok(playersHtml.includes('hometownLabel') && playersHtml.includes('hometown_i18n'),
+    'provenienze tradotte restano in players.html');
 
   // 6) Roster parziale: rosa storica + eta' dai record app presenti.
   data = loadData({
