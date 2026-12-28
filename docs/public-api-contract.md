@@ -11,8 +11,12 @@ Il sito (`js/data.js`) legge **questa** forma, non solo quella storica sotto:
   `hometown_i18n {ja,it,en,es}` è la provenienza strutturata da mostrare
   (traduzioni admin/dizionario app, fallback giapponese): la pagina
   giocatori mostra la lingua selezionata, poi `ja`, poi lo scalare
-  `hometown` tradotto dal dizionario sito (slug o testo giapponese). Se il roster è
-  assente/parziale (<11), rosa storica + età da roster parziale o `/ages`.
+  `hometown` tradotto dal dizionario sito (slug o testo giapponese). `/ages`
+  (`{players:[{id, age}]}`) viene letto **sempre insieme** a `/roster` e a
+  `players.json`, e fuso prima del rendering: età da `/ages`/roster,
+  posizione app prioritaria sul fallback storico, provenienza decisa dal
+  roster valido (null = opt-out). Se il roster è assente/parziale (<11),
+  rosa storica + età/provenienza dai record app presenti o da `/ages`.
 - `/stats` → `{players:[{id, number, name, appearances, starts, minutes,
   goals, assists, yellowCards, redCards, mvps, gkMatches, gkConceded,
   cleanSheets}], scorers/assists/appearances/mvps: [...]}` (array, non mappa).

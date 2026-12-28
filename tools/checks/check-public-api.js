@@ -266,6 +266,7 @@ function loadData(api) {
   assert.strictEqual(data.sources().players, 'fallback');
   assert.strictEqual(out.players.length, 12, 'roster parziale non tronca la rosa storica');
   assert.strictEqual(out.players.find(x => x.id === 'player-1').age, 31, 'eta da roster parziale');
+  assert.strictEqual(out.players.find(x => x.id === 'player-2').age, 29, 'eta da /ages anche con roster parziale con eta');
 
   // 7) Prova/ex: nome singolo nel dettaglio partita, derivazione da
   //    players[] senza top-level, fallback storico nomi, stats duplicate.
@@ -388,6 +389,53 @@ function loadData(api) {
     'faq: 登録料 4.000 e totale primo mese 8.000 in ja/it/en');
   assert.ok(!joinHtml.includes('運営費 2,000円') && !faqHtml.includes('運営費2,000円'),
     'nessun vecchio importo registrazione 2.000');
+
+  // 8) Roster valido SENZA eta' + /ages: merge sempre, in un colpo solo.
+  //    Regressione: prima /ages si leggeva solo col fallback, quindi
+  //    l'eta' compariva/spariva a seconda che il roster rispondesse.
+  const rosterNoAge = Array.from({ length: 11 }, (_, i) => ({
+    id: `player-${i + 1}`, number: i + 1, name: `例${i + 1}`,
+    nameKana: `レイ${i + 1}`, nameRomaji: `Example ${i + 1}`,
+    position: i === 0 ? 'GK' : 'CM', originPlace: null, hometown: null, hometown_i18n: null,
+    ...(i === 1 ? { position: '', hometown: '神奈川県', hometown_i18n: { ja: '神奈川県', it: 'Pref. di Kanagawa', en: 'Kanagawa Pref.' } } : {})
+  }));
+  data = loadData({
+    roster: { players: rosterNoAge },
+    ages: { players: [
+      { id: 'player-1', age: 41, hometown: '東京都', hometown_i18n: { ja: '東京都' } },
+      { id: 'player-2', age: 33, position: 'CB', hometown: '東京都' },
+      { id: 'player-3', age: '28' }
+    ] },
+    stats: { players: [] }, matches: { matches: [] }, events: { events: [] }
+  });
+  out = await data.load(['players']);
+  assert.strictEqual(data.sources().players, 'app');
+  assert.strictEqual(out.players.find(x => x.id === 'player-1').age, 41, 'eta da /ages con roster valido senza eta');
+  assert.strictEqual(out.players.find(x => x.id === 'player-2').age, 33);
+  assert.strictEqual(out.players.find(x => x.id === 'player-3').age, 28, 'eta stringa normalizzata');
+  assert.strictEqual(out.players.find(x => x.id === 'player-2').position, 'CB', 'posizione app /ages prioritaria sul fallback storico');
+  assert.strictEqual(out.players.find(x => x.id === 'player-2').hometown, '神奈川県', 'provenienza roster non sovrascritta da /ages');
+  assert.strictEqual(out.players.find(x => x.id === 'player-1').hometown, '', 'opt-out provenienza rispettato anche col merge /ages');
+  assert.strictEqual(out.players.find(x => x.id === 'player-4').age, null, 'eta assente ovunque resta assente, non inventata');
+
+  // 9) /ages irraggiungibile: eta' del roster conservata (niente sparizione).
+  data = loadData({
+    roster: { players: roster }, ages: new Error('offline'),
+    stats: { players: [] }, matches: { matches: [] }, events: { events: [] }
+  });
+  out = await data.load(['players']);
+  assert.strictEqual(out.players[0].age, 20, 'eta roster conservata se /ages cade');
+
+  // 10) Card contatti index centrata (700px) e versione data.js coerente.
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('#contact .contact-card-enhanced {\n  width: 100%;\n  max-width: 700px;\n  margin-inline: auto;'),
+    'index: card お問い合わせ centrata max-width 700px anche desktop');
+  const versions = new Set();
+  fs.readdirSync(root).filter(f => f.endsWith('.html')).forEach(f => {
+    const m = fs.readFileSync(path.join(root, f), 'utf8').match(/js\/data\.js\?v=([0-9a-z]+)/);
+    if (m) versions.add(m[1]);
+  });
+  assert.strictEqual(versions.size, 1, 'stessa versione cache data.js su tutte le pagine: ' + [...versions].join(','));
 
   console.log('✅ Contratto API pubbliche: normalizzazione, fallback, privacy e competizioni 2027 OK.');
 })().catch(err => {

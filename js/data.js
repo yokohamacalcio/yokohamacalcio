@@ -144,7 +144,12 @@
     out.number = asNumber(first(raw, ['number', 'shirt_number', 'shirtNumber', 'jersey_number', 'jerseyNumber']));
     if (out.number == null && !has(raw, 'number')) out.number = asNumber(fb.number);
     out.role = normalizeRole(raw, fb);
-    out.position = asText(first(raw, ['position', 'positions']) || (!has(raw, 'position') ? fb.position : '')).toUpperCase();
+    out.position = asText(first(raw, ['position', 'positions']) || fb.position).toUpperCase();
+    /* Segna (non enumerabile) la posizione presa dal fallback storico:
+       una posizione app successiva (/ages) deve poterla sostituire. */
+    if (!asText(first(raw, ['position', 'positions'])) && out.position) {
+      Object.defineProperty(out, '_positionFromFallback', { value: true, configurable: true, writable: true });
+    }
     out.leadership_role = has(raw, 'leadership_role') || has(raw, 'leadershipRole') || has(raw, 'leadership')
       ? (first(raw, ['leadership_role', 'leadershipRole', 'leadership']) || null)
       : (fb.leadership_role || null);
@@ -986,47 +991,81 @@
   let mergedMatchesPromise = null;
   let mergedTrainingsPromise = null;
 
+  /* Merge deterministico dei campi app su una rosa gia' scelta (app o
+     fallback storico): eta' da /ages (o dal roster parziale), e solo
+     riempimento dei vuoti per posizione/provenienza/foto. Le righe si
+     agganciano per id app, per id storico del fallback, o per
+     nome/numero univoco. Non cancella mai un valore gia' presente:
+     l'eta' non sparisce se una delle due risposte app e' incompleta. */
+  function mergeAppPlayerExtras(list, rows, fallback, authoritative, fillProvenance) {
+    const fbList = (Array.isArray(fallback) ? fallback : []).filter(x => x && x.id != null);
+    const fbById = new Map(fbList.map(x => [String(x.id), x]));
+    const byAnyId = new Map();
+    list.forEach(player => {
+      byAnyId.set(String(player.id), player);
+      const fb = fallbackPlayerFor(player, fbList, fbById);
+      if (fb && !byAnyId.has(String(fb.id))) byAnyId.set(String(fb.id), player);
+    });
+    (Array.isArray(rows) ? rows : []).forEach(row => {
+      if (!isObj(row)) return;
+      const rawId = asText(first(row, ['id', 'player_id', 'playerId', 'slug', 'external_id', 'externalId']));
+      let target = rawId ? byAnyId.get(rawId) : null;
+      if (!target) {
+        const fb = fallbackPlayerFor(row, fbList, fbById);
+        if (fb) target = byAnyId.get(String(fb.id));
+      }
+      if (!target) return;
+      const age = asNumber(row.age);
+      if (age != null && age >= 0 && age < 120) target.age = Math.floor(age);
+      const position = asText(first(row, ['position', 'positions'])).toUpperCase();
+      if (position && (!target.position || target._positionFromFallback)) {
+        target.position = position;
+        target.role = normalizeRole(row, target);
+        delete target._positionFromFallback;
+      }
+      const photo = asText(first(row, ['photo', 'photo_url', 'photoUrl', 'avatar_url', 'avatarUrl']));
+      if (photo && !target.photo) target.photo = photo;
+      /* Provenienza: con authoritative (roster parziale su rosa storica)
+         un null app e' opt-out e cancella lo storico; altrimenti si
+         riempie solo il vuoto, mai si sovrascrive/cancella. */
+      if (has(row, 'hometown') || has(row, 'originPlace') || has(row, 'origin_place')) {
+        const hometown = asText(first(row, ['hometown', 'originPlace', 'origin_place']));
+        if (authoritative || (fillProvenance && hometown && !target.hometown)) target.hometown = hometown;
+      }
+      if (has(row, 'hometown_i18n') || has(row, 'originPlaceI18n') || has(row, 'origin_place_i18n')) {
+        const i18n = cleanI18n(first(row, ['hometown_i18n', 'originPlaceI18n', 'origin_place_i18n']));
+        if (authoritative || (fillProvenance && i18n && !target.hometown_i18n)) target.hometown_i18n = i18n;
+      }
+    });
+    return list;
+  }
+
   function loadPlayers() {
     if (!playersPromise) {
-      playersPromise = Promise.all([fetchApi('roster'), fetchRaw('players')]).then(async ([payload, fallback]) => {
-        const roster = normalizeRoster(payload, fallback);
-        sources.players = roster ? 'app' : 'fallback';
-        if (roster) return roster;
-        /* Roster assente/parziale: rosa storica, ma eta' (e foto/origine con
-           opt-in) dai record app presenti o da /api/public/ages, come prima
-           della fase 2. Mai data di nascita: solo eta' gia' calcolata. */
-        const base = Array.isArray(fallback) ? fallback.map(p => normalizePlayer(p, p)).filter(Boolean) : [];
-        const rows = extractArray(payload, ['players', 'roster', 'members']) || [];
-        let ageRows = rows;
-        if (!rows.some(r => isObj(r) && asNumber(r.age) != null)) {
-          const agesPayload = await fetchApi('ages').catch(() => null);
-          ageRows = extractArray(agesPayload, ['players', 'ages']) || rows;
-        }
-        const fbList = Array.isArray(fallback) ? fallback : [];
-        const fbById = new Map(fbList.filter(x => x && x.id != null).map(x => [String(x.id), x]));
-        const byBaseId = new Map(base.map(x => [String(x.id), x]));
-        ageRows.forEach(row => {
-          if (!isObj(row)) return;
-          const fb = fallbackPlayerFor(row, fbList, fbById);
-          const target = fb ? byBaseId.get(String(fb.id)) : null;
-          if (!target) return;
-          const age = asNumber(row.age);
-          if (age != null && age >= 0 && age < 120) target.age = Math.floor(age);
-          const photo = asText(first(row, ['photo', 'photo_url', 'photoUrl']));
-          if (photo) target.photo = photo;
-          if (has(row, 'hometown') || has(row, 'originPlace')) {
-            target.hometown = asText(first(row, ['hometown', 'originPlace', 'origin_place']));
+      /* Roster, /ages e players.json partono insieme e il risultato si
+         consegna una volta sola, gia' fuso: prima /ages si leggeva solo
+         se il roster falliva, quindi con roster valido ma senza eta'
+         le schede perdevano l'eta' a seconda di timeout/cache. */
+      playersPromise = Promise.all([fetchApi('roster'), fetchApi('ages'), fetchRaw('players')])
+        .then(([payload, agesPayload, fallback]) => {
+          const roster = normalizeRoster(payload, fallback);
+          sources.players = roster ? 'app' : 'fallback';
+          const list = roster ||
+            (Array.isArray(fallback) ? fallback.map(x => normalizePlayer(x, x)).filter(Boolean) : []);
+          if (!roster) {
+            /* Rosa storica: eta'/foto/provenienza dai record roster
+               presenti (opt-out rispettato), poi /ages riempie i vuoti. */
+            mergeAppPlayerExtras(list, extractArray(payload, ['players', 'roster', 'members']) || [], fallback, true, true);
           }
-          if (has(row, 'hometown_i18n') || has(row, 'originPlaceI18n')) {
-            target.hometown_i18n = cleanI18n(first(row, ['hometown_i18n', 'originPlaceI18n', 'origin_place_i18n']));
-          }
+          /* Col roster valido la provenienza e' gia' decisa dall'app
+             (null = opt-out): /ages porta eta'/posizione, non la riapre.
+             Col fallback storico invece riempie anche la provenienza. */
+          mergeAppPlayerExtras(list, extractArray(agesPayload, ['players', 'ages']) || [], fallback, false, !roster);
+          return list;
         });
-        return base;
-      });
     }
     return playersPromise;
   }
-
 
   /* Posizioni giocate dalle formazioni reali (app + matches.json già
      uniti in loadMatches): titolari per slot e subentrati con
