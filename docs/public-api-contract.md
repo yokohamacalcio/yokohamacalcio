@@ -73,6 +73,7 @@ Base: `https://hub.yokohamacalcio.com/api/public`
 | `GET /stats` | giocatori e statistiche | `stats.json` storico |
 | `GET /matches` | home, partite, statistiche, ticker | `matches.json` storico |
 | `GET /events` | calendario partite/allenamenti, cancellazioni | nessuna aggiunta; restano partite/allenamenti fallback |
+| `GET /recruitment` | stato reclutamento giocatori `{recruiting_players:boolean}` (`js/common.js`) | **aperto**: solo `false` esplicito chiude CTA/menu/footer join, avvisi e form prova; assente/errore/non booleano = aperto come oggi |
 
 Requisiti comuni:
 

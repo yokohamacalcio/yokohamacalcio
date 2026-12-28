@@ -29,9 +29,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261228d">
-<link rel="stylesheet" href="site-extras.css?v=20261228d">
+<link rel="stylesheet" href="site-extras.css?v=20261228e">
 <link rel="stylesheet" href="css/booking.css">
-<script src="js/common.js?v=20261228d"></script>
+<script src="js/common.js?v=20261228e"></script>
 <script src="js/data.js?v=20261228d"></script>
 <script type="application/ld+json">
 {
@@ -66,6 +66,7 @@
 
   <div class="contact-grid-container">
     <div class="contact-form-card">
+      <div class="recruiting-notice" data-recruiting-notice hidden role="status"><i class="fas fa-circle-info" aria-hidden="true"></i><div><strong data-i18n="rec.closed_title">現在、選手の新規募集はお休みしています</strong><p data-i18n="rec.closed_text">選手の新規募集は現在お休みしています。再開の際はこのサイトでお知らせします。スタッフ応募・練習試合・スポンサーのご相談は引き続き受け付けています。</p></div></div>
       <form id="contactForm" novalidate>
         <input type="hidden" name="_subject" id="formspree_subject" value="[Yokohama Calcio] お問い合わせ / Nuovo Contatto">
         
@@ -379,7 +380,7 @@ function renderTrialSummary() {
 
 document.addEventListener('yc:booking', e => {
   booking = e.detail;
-  if (!cat() && booking.items.length) { $('category').value = 'trial'; updateSectionVisibility(); setSubject(); }
+  if (!cat() && booking.items.length && YC.isRecruiting()) { $('category').value = 'trial'; updateSectionVisibility(); setSubject(); }
   renderTrialSummary();
 });
 
@@ -480,6 +481,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const fail = (msgKey, el) => { gMsg.textContent = T(msgKey); gBox.style.display = 'flex'; if (el) { el.focus && el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return false; };
     gBox.style.display = 'none';
     if (!c) { $('category').classList.add('is-invalid'); $('category').focus(); return; }
+    if (c === 'trial' && !YC.isRecruiting()) { $('category').value = ''; updateSectionVisibility(); setSubject(); return fail('form.error_general', $('category')); }
     if (!form.checkValidity()) { form.querySelectorAll('input,select,textarea').forEach(el => { if (!el.disabled && !el.checkValidity()) el.classList.add('is-invalid'); }); return fail('form.error_general', form.querySelector('.is-invalid:not([disabled])')); }
     if (!$('privacy_agree').checked) return fail('form.error_privacy');
     if (L() === 'ja') { if (!validateKana($('last_name_kana'), $('last_name_kana_error'))) return fail('form.error_general', $('last_name_kana')); if (!validateKana($('first_name_kana'), $('first_name_kana_error'))) return fail('form.error_general', $('first_name_kana')); }
@@ -559,8 +561,9 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   const type = new URLSearchParams(location.search).get('type');
-  if (['other', 'match', 'sponsor', 'trial', 'staff'].includes(type)) $('category').value = type;
+  if (['other', 'match', 'sponsor', 'trial', 'staff'].includes(type) && (type !== 'trial' || YC.isRecruiting())) $('category').value = type;
   applyKana(L()); updateSectionVisibility(); setSubject();
+  document.addEventListener('yc:recruiting', () => { updateSectionVisibility(); setSubject(); });
   // "#training" (menu, home, calendario...): la sezione date è nascosta finché non c'è il tipo, quindi lo scroll va fatto qui
   if (location.hash === '#training' && $('trialDatesWrapper').style.display !== 'none') requestAnimationFrame(() => $('trialDatesWrapper').scrollIntoView({ block: 'start' }));
 

@@ -30,7 +30,7 @@ GitHub（このリポジトリ） main ブランチ ＝ 公開中のサイトそ
 | パス | 役割 |
 |---|---|
 | `*.html` | 各ページ。ページ固有の JavaScript と翻訳辞書（`YC.register({ja, it, en, …})`）がページ内にある |
-| `js/common.js` | ヘッダー・フッター・メニュー・言語切り替え（`LANGS`）・共通の翻訳 |
+| `js/common.js` | ヘッダー・フッター・メニュー・言語切り替え（`LANGS`）・共通の翻訳・選手募集オン/オフ（Hub `/api/public/recruitment`、初期値とfallbackは募集あり。`false` のときだけ join/prova のCTA・メニュー・フッター項目を隠し、join/問い合わせ/FAQに案内、問い合わせフォームの体験選択肢を無効化、title/description/OGからメンバー募集を外す。静的HTMLは募集ありのまま） |
 | `js/data.js` | HubApp 公開API（roster/stats/matches/events）の読み込み・正規化・履歴JSON fallback、日付・選手・対戦相手などの共通処理 |
 | `js/admin-*.js` / `admin.html` | 管理画面。`admin-stats.js` がスタッツ計算の正本（ブラウザでも Node でも動く） |
 | `scripts/generate_seo.py` | 静的な試合一覧・JSON-LD・sitemap.xml・calendar.ics の生成（`PUBLISH_PERSON_NAMES` で選手名を出すか切り替え） |
