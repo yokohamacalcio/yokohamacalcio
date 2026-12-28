@@ -264,6 +264,107 @@ function loadData(api) {
   assert.strictEqual(out.players.length, 12, 'roster parziale non tronca la rosa storica');
   assert.strictEqual(out.players.find(x => x.id === 'player-1').age, 31, 'eta da roster parziale');
 
+  // 7) Prova/ex: nome singolo nel dettaglio partita, derivazione da
+  //    players[] senza top-level, fallback storico nomi, stats duplicate.
+  const rosterWithFormer = [
+    ...Array.from({ length: 11 }, (_, i) => makePlayer(i + 1)),
+    makePlayer(12, { status: 'former' })
+  ];
+  data = loadData({
+    roster: { players: rosterWithFormer },
+    stats: { players: [
+      { id: 'player-3', name: '例3', appearances: 3, goals: 1, assists: 2 },
+      { id: 'trial-a', display_name: '練習生A', status: 'trial', appearances: 2,
+        goals: 2, assists: 1, yellowCards: 1, mvps: 1,
+        gkMatches: 1, gkConceded: 1, cleanSheets: 0 },
+      // Stessa persona prova con altro id: non deve sovrascrivere né sommare.
+      { id: 'trial-a-bis', displayName: '練習生A', status: 'trial', appearances: 2,
+        goals: 1, assists: 1, yellowCards: 0, mvps: 0 },
+      { id: 'player-12', display_name: '例12', status: 'former', appearances: 5,
+        goals: 3, assists: 0, redCards: 1 },
+      // Duplicato stesso id: contatori cumulativi fusi col massimo.
+      { id: 'player-3', name: '例3', appearances: 2, goals: 4, assists: 0 }
+    ] },
+    matches: { matches: [
+      {
+        id: 'app-trial-1', date: '2027-04-01', time: '11:00', status: 'past',
+        category: 'friendly', competition_id: 'friendly', opponent_id: 'example-fc',
+        isHome: true, scoreUs: 3, scoreThem: 1, resultStatus: 'confirmed',
+        scorers: [], assists: [], mvp: null,
+        players: [
+          { id: 'trial-a', display_name: '練習生A', status: 'trial', appeared: true,
+            started: true, goals: 2, assists: 1, yellowCards: 1, redCards: 0,
+            mvp: 1, positionPlayed: 'ST' },
+          { id: 'player-12', displayName: '例12', status: 'former', appeared: true,
+            started: false, goals: 1, assists: 0, yellowCards: 0, redCards: 1,
+            mvp: 0, positionPlayed: 'CM' },
+          { id: 'trial-gk', name: '練習生GK', status: 'trial', appeared: true,
+            started: true, goals: 0, assists: 0, yellowCards: 0, redCards: 0,
+            mvp: 0, positionPlayed: 'GK' }
+        ]
+      },
+      {
+        // players[] senza eventi + top-level vuoti: nomi storici non persi.
+        id: 'app-fallback-1', externalId: 'match-1', date: '2026-01-10',
+        time: '11:00', status: 'past', category: 'friendly',
+        competition_id: 'friendly', opponent_id: 'example-fc', isHome: true,
+        scoreUs: 2, scoreThem: 1, resultStatus: 'confirmed',
+        scorers: [], assists: [], mvp: null,
+        players: [{ id: 'player-2', name: '例2', appeared: true, started: true,
+          goals: 0, assists: 0, yellowCards: 0, redCards: 0, mvp: 0,
+          positionPlayed: 'CM' }]
+      }
+    ] },
+    events: { events: [] }
+  });
+  out = await data.load(['players', 'stats', 'matches']);
+  const trialMatch = out.matches.find(m => m.id === 'app-trial-1');
+  assert.ok(trialMatch, 'partita con prova/ex presente');
+  assert.strictEqual(trialMatch.scorers, '練習生A x2, 例12',
+    'gol derivati da players[], nomi singoli prova/ex nel dettaglio');
+  assert.strictEqual(trialMatch.assists, '練習生A', 'assist derivati da players[]');
+  assert.strictEqual(trialMatch.mvp, '練習生A', 'MVP derivato da players[]');
+  assert.strictEqual(trialMatch.yellow_cards, '練習生A', 'gialli derivati da players[]');
+  assert.strictEqual(trialMatch.red_cards, '例12', 'rossi derivati da players[]');
+  assert.strictEqual(trialMatch.goalkeepers, '練習生GK (1)',
+    'portiere prova derivato da players[] con gol subiti');
+  assert.ok(trialMatch.starters.includes('練習生A') &&
+    trialMatch.substitutes_in.includes('例12'),
+    'titolari/subentrati prova/ex con display_name/displayName');
+  const fallbackMatch = out.matches.find(m => m.id === 'match-1');
+  assert.strictEqual(fallbackMatch.scorers, '例2 x2',
+    'fallback storico: nomi marcatori non persi con top-level vuoti');
+  assert.strictEqual(fallbackMatch.assists, '例3',
+    'fallback storico: nomi assist non persi');
+  assert.strictEqual(fallbackMatch.goalkeepers, '例1 (1)',
+    'fallback storico: portiere non perso');
+  assert.strictEqual(out.stats.players['player-3'].goals, 4,
+    'stats duplicate stesso id: massimo, niente sovrascrittura/somma');
+  assert.strictEqual(out.stats.players['player-3'].caps, 3,
+    'stats duplicate stesso id: presenze fuse col massimo');
+  assert.strictEqual(out.stats.players['trial-a'].display_name, '練習生A',
+    'display_name prova conservato nelle stats');
+  assert.strictEqual(out.stats.players['trial-a'].gk_matches, 1,
+    'gkMatches mappato in gk_matches');
+  assert.strictEqual(out.stats.players['player-12'].status, 'former',
+    'status ex conservato nelle stats');
+  /* Classifiche: la logica inline di stats.html non è importabile qui;
+     guardie testuali anti-regressione sul raggruppamento trial_group. */
+  const statsHtml = fs.readFileSync(path.join(root, 'stats.html'), 'utf8');
+  assert.ok(statsHtml.includes("key: 'trial_group'") &&
+    statsHtml.includes('isGroupedObj') &&
+    statsHtml.includes('bucket.trial_group'),
+    'stats.html: prova/ex/fuori rosa in un\u2019unica voce trial_group');
+  assert.ok(!statsHtml.includes('bucket[id] ='),
+    'aggregateFromStats: niente sovrascrittura per id');
+  assert.ok(statsHtml.includes("'s.trial_group': '練習生'") &&
+    statsHtml.includes("'s.trial_group': 'Giocatori in prova'") &&
+    statsHtml.includes("'s.trial_group': 'Trial players'") &&
+    statsHtml.includes("'s.unranked': '番外'") &&
+    statsHtml.includes("'s.unranked': 'Fuori classifica'") &&
+    statsHtml.includes("'s.unranked': 'Unranked'"),
+    'etichette trial_group/unranked ja/it/en presenti');
+
   console.log('✅ Contratto API pubbliche: normalizzazione, fallback, privacy e competizioni 2027 OK.');
 })().catch(err => {
   console.error('❌', err && err.stack || err);

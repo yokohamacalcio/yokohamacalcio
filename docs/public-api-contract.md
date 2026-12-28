@@ -17,7 +17,9 @@ Il sito (`js/data.js`) legge **questa** forma, non solo quella storica sotto:
   goals, assists, yellowCards, redCards, mvps, gkMatches, gkConceded,
   cleanSheets}], scorers/assists/appearances/mvps: [...]}` (array, non mappa).
   Mapping sito: appearances→caps, starts→starters, yellowCards→yellows,
-  redCards→reds, gkConceded→goals_conceded, cleanSheets→clean_sheets.
+  redCards→reds, gkMatches→gk_matches, gkConceded→goals_conceded,
+  cleanSheets→clean_sheets. `display_name`/`displayName`/`name` e `status`
+  delle righe prova/ex sono conservati per il raggruppamento classifiche.
   Se l'import storico in app è parziale, per giocatore vale il massimo tra
   app e `stats.json` storico (contatori cumulativi, mai somma).
 - `/matches` → `{matches:[{id, date, time, competitionId, competition,
@@ -34,6 +36,20 @@ Il sito (`js/data.js`) legge **questa** forma, non solo quella storica sotto:
   competition_id, scoreUs/scoreThem→score, formation.scheme→formation,
   formation.lineup→starters_positions/starters, bench→panchina,
   players[]→titolari/subentrati/cartellini/portiere, mvp oggetto→nome.
+  Prova/ex/fuori rosa: il nome singolo può arrivare solo come
+  `display_name`/`displayName`/`name` (anche in `/roster` e `/stats`, con
+  `status: trial|former` quando noto) e nel dettaglio partita resta il nome
+  singolo. Se `scorers`/`assists`/`mvp`/cartellini/portiere top-level mancano
+  o sono vuoti, il sito li deriva da `players[]` (gol/assist/MVP/cartellini/
+  `positionPlayed: GK`); se anche `players[]` non porta eventi, valgono i
+  nomi storici di fallback, che non si perdono. Nelle classifiche
+  individuali prova/ex/fuori rosa confluiscono invece in un'unica voce
+  generica `trial_group` (練習生 / Giocatori in prova / Trial players, badge
+  番外 / Fuori classifica / Unranked, numero —) sotto la classifica, con
+  somme di gol/assist/MVP/cartellini e totali portiere; le loro presenze
+  sono escluse dalla classifica presenze. Righe stats duplicate della stessa
+  persona (stesso id, o id prova + id rosa con lo stesso nome) si fondono
+  col massimo per contatore cumulativo, mai somma né sovrascrittura.
   Le partite storiche assenti dalla risposta app restano dal fallback
   `matches.json` finché l'import non è completo (cancellazioni `/events`
   rispettate): una risposta con sole partite nuove non cancella lo storico.
@@ -110,7 +126,8 @@ Campi:
   almeno un nome tra `name_kanji`, `name_kana`, `name_romaji`;
 - per parità con la pagina giocatori: `leadership_role`
   (`captain|vice_captain|manager|null`), `hometown`, `age` intera;
-- facoltativi: `caps`, `photo`, `status` (`active|trial|staff`).
+- facoltativi: `caps`, `photo`, `status` (`active|trial|former|staff`;
+  `trial`/`former`/fuori rosa sono raggruppati nelle classifiche, vedi sopra).
 - `age` sostituisce il vecchio endpoint `/api/public/ages`; la data di nascita
   resta solo nell'app.
 
