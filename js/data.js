@@ -137,7 +137,9 @@
     const id = asText(first(raw, ['id', 'player_id', 'playerId', 'external_id', 'externalId']) || fb.id);
     if (!id) return null;
     const nameObj = isObj(raw.name) ? raw.name : {};
-    const genericName = typeof raw.name === 'string' ? raw.name.trim() : '';
+    /* Prova/ex possono arrivare con il solo display_name/displayName. */
+    const genericName = asText(first(raw, ['display_name', 'displayName'])) ||
+      (typeof raw.name === 'string' ? raw.name.trim() : '');
     const out = { ...fb, ...raw, id };
     out.number = asNumber(first(raw, ['number', 'shirt_number', 'shirtNumber', 'jersey_number', 'jerseyNumber']));
     if (out.number == null && !has(raw, 'number')) out.number = asNumber(fb.number);
@@ -174,9 +176,9 @@
     if (!isObj(row)) return undefined;
     const rawId = asText(first(row, ['id', 'player_id', 'playerId', 'external_id', 'externalId']));
     if (rawId && fbById.has(rawId)) return fbById.get(rawId);
-    const names = [row.name, row.name_kanji, row.nameKanji, row.name_romaji, row.nameRomaji, row.name_kana, row.nameKana]
+    const names = [row.display_name, row.displayName, row.name, row.name_kanji, row.nameKanji, row.name_romaji, row.nameRomaji, row.name_kana, row.nameKana]
       .map(nameKey).filter(Boolean);
-    const byName = fbList.find(p => [p.name_kanji, p.name_romaji, p.name_kana].map(nameKey).some(n => n && names.includes(n)));
+    const byName = fbList.find(p => [p.display_name, p.displayName, p.name, p.name_kanji, p.name_romaji, p.name_kana].map(nameKey).some(n => n && names.includes(n)));
     if (byName) return byName;
     const num = asNumber(first(row, ['number', 'jersey_number', 'jerseyNumber']));
     if (num != null) {
@@ -202,15 +204,15 @@
   }
 
   function normalizePlayerStatsMap(players) {
-    let map = players;
-    if (Array.isArray(map)) {
-      const out = {};
-      map.forEach(p => { if (isObj(p) && p.id != null) out[String(p.id)] = p; });
-      map = out;
-    }
-    if (!isObj(map)) return {};
+    /* Array o mappa. Le righe duplicate della stessa persona (stesso id)
+       non si sovrascrivono: sotto, i contatori cumulativi si fondono col
+       massimo, come nel merge col fallback storico. */
+    const entries = Array.isArray(players)
+      ? players.filter(p => isObj(p) && p.id != null).map(p => [String(p.id), p])
+      : isObj(players) ? Object.entries(players) : null;
+    if (!entries) return {};
     const clean = {};
-    Object.entries(map).forEach(([id, p]) => {
+    entries.forEach(([id, p]) => {
       if (!isObj(p)) return;
       const row = { ...cleanPublic(p), id: asText(p.id || id) };
       /* Forma YC Hub: players[] con appearances/starts/yellowCards/redCards/
@@ -221,15 +223,30 @@
         mvps: ['mvps', 'mvp'], yellows: ['yellows', 'yellowCards', 'yellow_cards'],
         reds: ['reds', 'redCards', 'red_cards'],
         goals_conceded: ['goals_conceded', 'goalsConceded', 'gkConceded', 'conceded'],
-        clean_sheets: ['clean_sheets', 'cleanSheets']
+        clean_sheets: ['clean_sheets', 'cleanSheets'],
+        gk_matches: ['gk_matches', 'gkMatches']
       };
       Object.entries(alias).forEach(([k, keys]) => {
         const n = asNumber(first(row, keys));
         row[k] = n == null ? 0 : n;
       });
       if (!first(p, alias.subs) && row.caps >= row.starters) row.subs = row.caps - row.starters;
-      if (!row.name_kanji && typeof row.name === 'string') row.name_kanji = row.name;
-      clean[row.id] = row;
+      /* Prova/ex: il nome può stare solo in display_name/displayName/name.
+         Va conservato: serve a riconoscere la persona fuori rosa e a non
+         perdere il nome storico nelle classifiche raggruppate. */
+      const displayName = asText(first(row, ['display_name', 'displayName'])) ||
+        (typeof row.name === 'string' ? row.name.trim() : '');
+      if (displayName) row.display_name = displayName;
+      if (!row.name_kanji && displayName) row.name_kanji = displayName;
+      const prev = clean[row.id];
+      if (!prev) { clean[row.id] = row; return; }
+      const merged = { ...row, ...prev };
+      Object.keys(alias).forEach(k => { merged[k] = Math.max(Number(row[k]) || 0, Number(prev[k]) || 0); });
+      if (merged.caps >= merged.starters) merged.subs = Math.max(merged.subs, merged.caps - merged.starters);
+      ['display_name', 'name_kanji', 'name_romaji', 'name', 'status', 'role', 'position'].forEach(k => {
+        if (!merged[k] && row[k]) merged[k] = row[k];
+      });
+      clean[row.id] = merged;
     });
     return clean;
   }
@@ -261,7 +278,7 @@
     const cleanPlayers = normalizePlayerStatsMap(candidate.players);
     if (!Object.keys(cleanPlayers).length) return null;
     const numeric = Object.values(cleanPlayers).some(row =>
-      ['caps', 'starters', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds', 'goals_conceded', 'clean_sheets']
+      ['caps', 'starters', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds', 'goals_conceded', 'clean_sheets', 'gk_matches']
         .some(k => Number(row[k]) !== 0));
     /* Tutti zeri può essere una stagione non iniziata: è valido solo se l'app
        dichiara updated_at o by_competition/standings, altrimenti è payload vuoto. */
@@ -276,7 +293,7 @@
       const fb = fbPlayers[id];
       if (!fb) { mergedPlayers[id] = row; return; }
       const merged = { ...fb, ...row };
-      ['caps', 'starters', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds', 'goals_conceded', 'clean_sheets']
+      ['caps', 'starters', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds', 'goals_conceded', 'clean_sheets', 'gk_matches']
         .forEach(k => { merged[k] = Math.max(Number(row[k]) || 0, Number(fb[k]) || 0); });
       if (merged.caps >= merged.starters) merged.subs = Math.max(merged.subs, merged.caps - merged.starters);
       if (!merged.positions_played && fb.positions_played) merged.positions_played = fb.positions_played;
@@ -359,10 +376,21 @@
       (COMPETITION_ORDER.indexOf(b.competition_id) < 0 ? 99 : COMPETITION_ORDER.indexOf(b.competition_id)));
   }
 
+  /* Nome singolo di una persona, anche prova/ex fuori rosa: l'app può
+     inviarlo solo come display_name/displayName/name (stringa o {ja,it,en}).
+     Nel dettaglio partita il nome resta quello singolo, mai raggruppato:
+     il raggruppamento prova/ex vale solo per le classifiche (stats.html). */
   const personName = v => {
     if (typeof v === 'string') return v.trim();
     if (!isObj(v)) return '';
-    return asText(first(v, ['name_kanji', 'nameKanji', 'name_romaji', 'nameRomaji', 'name', 'player_name', 'playerName']));
+    let nested = null;
+    for (const k of ['display_name', 'displayName', 'name_kanji', 'nameKanji',
+      'name_romaji', 'nameRomaji', 'name', 'player_name', 'playerName']) {
+      const val = v[k];
+      if (typeof val === 'string' && val.trim()) return val.trim();
+      if (!nested && isObj(val)) nested = val;
+    }
+    return nested ? asText(nested.ja || nested.it || nested.en || nested.es) : '';
   };
   const nameList = v => {
     if (typeof v === 'string') return v;
@@ -385,6 +413,36 @@
     Object.entries(v).forEach(([k, val]) => { const n = personName(val); if (n) out[k] = n; });
     return out;
   };
+  /* Derivazione dal dettaglio players[] quando mancano i campi top-level
+     (scorers/assists/mvp/cartellini/portiere vuoti o assenti): nomi singoli
+     prova/ex inclusi, formato stringa storico "Nome x2". Se anche players[]
+     non porta nomi, chi chiama ricade sul fallback storico: i nomi già
+     presenti in matches.json non si perdono. */
+  const countOf = (item, keys) => {
+    const v = first(item, keys);
+    if (v === true) return 1;
+    const n = asNumber(v);
+    return n != null && n > 0 ? n : 0;
+  };
+  const derivedCountList = (players, keys) => (Array.isArray(players) ? players : [])
+    .map(pl => {
+      const name = personName(pl), count = isObj(pl) ? countOf(pl, keys) : 0;
+      return name && count > 0 ? (count > 1 ? `${name} x${count}` : name) : '';
+    }).filter(Boolean).join(', ');
+  const isGoalkeeperRow = pl => isObj(pl) && (
+    /^GK/i.test(asText(pl.positionPlayed || pl.position_played || pl.position)) ||
+    /^(gk|goalkeeper)$/i.test(asText(pl.role)) ||
+    pl.isGoalkeeper === true || pl.goalkeeper === true);
+  const derivedGoalkeepers = (players, ga) => {
+    const gks = (Array.isArray(players) ? players : []).filter(isGoalkeeperRow)
+      .map(pl => ({ name: personName(pl),
+        conceded: asNumber(first(pl, ['gkConceded', 'gk_conceded', 'goalsConceded', 'goals_conceded', 'conceded'])) }))
+      .filter(g => g.name);
+    return gks.map(g => {
+      const conceded = g.conceded != null ? g.conceded : (gks.length === 1 ? ga : null);
+      return conceded != null ? `${g.name} (${conceded})` : g.name;
+    }).join(', ');
+  };
 
   function normalizeSubMatch(rawInput, fallback) {
     if (!isObj(rawInput)) return null;
@@ -393,11 +451,25 @@
     const out = { ...fb, ...raw };
     out.opponent_id = asText(first(raw, ['opponent_id', 'opponentId']) || opp.id || (typeof raw.opponent === 'string' ? raw.opponent : '') || fb.opponent_id);
     out.score = asText(raw.score || fb.score);
-    out.scorers = nameList(first(raw, ['scorers', 'goals'])) || fb.scorers || '';
-    out.assists = nameList(raw.assists) || fb.assists || '';
-    out.goalkeeper = nameList(first(raw, ['goalkeeper', 'goalkeepers', 'gk'])) || fb.goalkeeper || fb.goalkeepers || '';
-    out.yellow_cards = nameList(first(raw, ['yellow_cards', 'yellowCards', 'yellows'])) || fb.yellow_cards || '';
-    out.red_cards = nameList(first(raw, ['red_cards', 'redCards', 'reds'])) || fb.red_cards || '';
+    const subPlayers = Array.isArray(raw.players) ? raw.players.filter(isObj) : [];
+    const scoreMt = out.score.match(/^\s*(\d+)\s*-\s*(\d+)\s*$/);
+    /* Stessa lettura score sub-partita di scoreParts/stats: senza flag
+       casa, lo score è casa-trasferta e noi siamo la trasferta. */
+    const subGa = scoreMt
+      ? ((raw.home === 'us' || raw.isHome === true || raw.home_team === 'us') ? +scoreMt[2] : +scoreMt[1])
+      : null;
+    out.scorers = nameList(first(raw, ['scorers', 'goals'])) ||
+      derivedCountList(subPlayers, ['goals', 'goals_scored', 'goalsScored']) || fb.scorers || '';
+    out.assists = nameList(raw.assists) ||
+      derivedCountList(subPlayers, ['assists', 'assist']) || fb.assists || '';
+    out.mvp = nameList(first(raw, ['mvp', 'mvps'])) ||
+      derivedCountList(subPlayers, ['mvp', 'mvps', 'isMvp', 'is_mvp']) || fb.mvp || '';
+    out.goalkeeper = nameList(first(raw, ['goalkeeper', 'goalkeepers', 'gk'])) ||
+      derivedGoalkeepers(subPlayers, subGa) || fb.goalkeeper || fb.goalkeepers || '';
+    out.yellow_cards = nameList(first(raw, ['yellow_cards', 'yellowCards', 'yellows'])) ||
+      derivedCountList(subPlayers, ['yellowCards', 'yellow_cards', 'yellows']) || fb.yellow_cards || '';
+    out.red_cards = nameList(first(raw, ['red_cards', 'redCards', 'reds'])) ||
+      derivedCountList(subPlayers, ['redCards', 'red_cards', 'reds']) || fb.red_cards || '';
     return out;
   }
 
@@ -453,21 +525,27 @@
     const formationObj = isObj(raw.formation) ? raw.formation : null;
     out.formation = formationObj ? asText(formationObj.scheme || formationObj.name || fb.formation)
       : asText(raw.formation || fb.formation);
-    out.scorers = nameList(first(raw, ['scorers', 'goals'])) || fb.scorers || '';
-    out.assists = nameList(raw.assists) || fb.assists || '';
-    out.mvp = nameList(first(raw, ['mvp', 'mvps'])) || fb.mvp || '';
     /* Dettaglio giocatori YC Hub: players[] con appeared/started/minuti/
-       gol/assist/cartellini/positionPlayed. */
+       gol/assist/cartellini/positionPlayed, nomi anche solo display_name
+       (prova/ex). Ordine per ogni dettaglio: campo top-level se porta nomi,
+       altrimenti derivazione da players[], altrimenti fallback storico:
+       così i nomi già in matches.json non si perdono quando l'app invia
+       liste vuote o players[] senza eventi. Nel dettaglio i nomi prova/ex
+       restano singoli; il raggruppamento è solo delle classifiche. */
     const appPlayers = Array.isArray(raw.players) ? raw.players.filter(isObj) : [];
     const namesWhere = fn => appPlayers.filter(fn).map(personName).filter(Boolean);
-    const cardsWhere = key => appPlayers.filter(pl => (asNumber(pl[key]) || 0) > 0)
-      .map(pl => { const n = personName(pl), c = asNumber(pl[key]) || 0; return c > 1 ? `${n} x${c}` : n; })
-      .filter(Boolean).join(', ');
-    out.yellow_cards = nameList(first(raw, ['yellow_cards', 'yellowCards', 'yellows'])) || cardsWhere('yellowCards') || fb.yellow_cards || '';
-    out.red_cards = nameList(first(raw, ['red_cards', 'redCards', 'reds'])) || cardsWhere('redCards') || fb.red_cards || '';
-    const gkNames = namesWhere(pl => /^GK/i.test(asText(pl.positionPlayed || pl.position_played || pl.position)));
+    out.scorers = nameList(first(raw, ['scorers', 'goals'])) ||
+      derivedCountList(appPlayers, ['goals', 'goals_scored', 'goalsScored']) || fb.scorers || '';
+    out.assists = nameList(raw.assists) ||
+      derivedCountList(appPlayers, ['assists', 'assist']) || fb.assists || '';
+    out.mvp = nameList(first(raw, ['mvp', 'mvps'])) ||
+      derivedCountList(appPlayers, ['mvp', 'mvps', 'isMvp', 'is_mvp']) || fb.mvp || '';
+    out.yellow_cards = nameList(first(raw, ['yellow_cards', 'yellowCards', 'yellows'])) ||
+      derivedCountList(appPlayers, ['yellowCards', 'yellow_cards', 'yellows']) || fb.yellow_cards || '';
+    out.red_cards = nameList(first(raw, ['red_cards', 'redCards', 'reds'])) ||
+      derivedCountList(appPlayers, ['redCards', 'red_cards', 'reds']) || fb.red_cards || '';
     out.goalkeepers = nameList(first(raw, ['goalkeepers', 'goalkeeper', 'gk'])) ||
-      (gkNames.length === 1 && ga != null ? `${gkNames[0]} (${ga})` : gkNames.join(', ')) ||
+      derivedGoalkeepers(appPlayers, ga) ||
       fb.goalkeepers || fb.goalkeeper || '';
     const lineupRaw = formationObj ? formationObj.lineup : first(raw, ['lineup_positions', 'lineupPositions']);
     out.starters_positions = positionsObject(first(raw, ['starters_positions', 'startersPositions']) || (isObj(lineupRaw) ? lineupRaw : null));
@@ -1033,15 +1111,17 @@
   function findPlayer(players, q) {
     if (!q || q === 'なし' || q === 'Nessuno' || !players || !players.length) return null;
     const t = YC.cleanStr(q); if (!t) return null;
-    const keys = p => [p.name_kanji, p.name_kana, p.name_romaji, p.id].map(YC.cleanStr);
+    const keys = p => [p.display_name, p.displayName, typeof p.name === 'string' ? p.name : '',
+      p.name_kanji, p.name_kana, p.name_romaji, p.id].map(YC.cleanStr);
     let f = players.find(p => keys(p).some(k => k && k === t));
     if (f || t.length < 2) return f || null;
     return players.find(p => keys(p).some(k => k && (k.includes(t) || t.includes(k)))) || null;
   }
   function playerName(p, lang) {
     if (!p) return '';
-    if (lang === 'ja') return (p.name_kanji && JA_CHARS.test(p.name_kanji)) ? p.name_kanji : (p.name_kana || p.name_kanji || p.name_romaji);
-    return p.name_romaji || p.name_kanji || p.name_kana;
+    const display = p.display_name || p.displayName || (typeof p.name === 'string' ? p.name : '');
+    if (lang === 'ja') return (p.name_kanji && JA_CHARS.test(p.name_kanji)) ? p.name_kanji : (p.name_kana || p.name_kanji || p.name_romaji || display);
+    return p.name_romaji || p.name_kanji || p.name_kana || display;
   }
 
   function translatePlayerText(text, lang, players) {

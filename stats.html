@@ -326,14 +326,26 @@ function tally(list) {
   return r;
 }
 
-function isTrialObj(p) {
+/* Classifiche individuali: prova, ex e fuori rosa (nome non in rosa
+   attiva) non hanno righe singole. Confluiscono in un'unica voce generica
+   trial_group (練習生 / Giocatori in prova / Trial players, badge 番外 /
+   Fuori classifica / Unranked, numero —) mostrata sotto la classifica da
+   rankCard. Nel dettaglio partita i nomi restano singoli (js/data.js). */
+function isGroupedObj(p) {
   if (!p) return true;
-  return p.status === 'trial' || p.trial === true || p.isTrial === true || p.role === 'trial';
+  const status = String(p.status || p.player_status || p.playerStatus || '').toLowerCase();
+  if (['trial', 'former', 'ex', 'left', 'inactive', 'departed', 'retired',
+    'released', 'out', 'not_in_roster', 'off_roster', 'staff'].includes(status)) return true;
+  if (p.trial === true || p.isTrial === true || p.former === true ||
+    p.isFormer === true || p.ex === true || p.left === true) return true;
+  if (p.active === false || p.isActive === false ||
+    p.inRoster === false || p.in_roster === false) return true;
+  const role = String(p.role || '').toLowerCase();
+  return role === 'trial' || role === 'former' || role === 'ex' || role === 'staff';
 }
 function who(name) {
   const p = D().findPlayer(P, name);
-  const trial = isTrialObj(p);
-  return trial
+  return isGroupedObj(p)
     ? { key: 'trial_group', p: null, raw: name, isTrialGroup: true }
     : { key: p.id, p, raw: name, isTrialGroup: false };
 }
@@ -350,8 +362,23 @@ function aggregate(list) {
     const starters = Array.isArray(m.starters) ? m.starters : Object.values(m.starters_positions || {});
     const subs = Array.isArray(m.substitutes_in) ? m.substitutes_in : (m.bench_details || []).filter(b => b.subbed_in).map(b => b.player);
     
-    starters.forEach(n => { if (n && !who(n).isTrialGroup) bump(A.apps, n, 1, { subs: 0 }); });
-    subs.forEach(n => { if (n && !who(n).isTrialGroup) { const o = bump(A.apps, n, 1, { subs: 0 }); o.subs++; } });
+    /* Presenze: prova/ex escluse del tutto (niente voce trial_group in
+       questa classifica) e stessa persona una sola volta per partita,
+       anche se compare sia tra i titolari sia tra i subentrati. */
+    const seenApps = new Set();
+    starters.forEach(n => {
+      if (!n) return;
+      const w = who(n);
+      if (w.isTrialGroup || seenApps.has(w.key)) return;
+      seenApps.add(w.key); bump(A.apps, n, 1, { subs: 0 });
+    });
+    subs.forEach(n => {
+      if (!n) return;
+      const w = who(n);
+      if (w.isTrialGroup || seenApps.has(w.key)) return;
+      seenApps.add(w.key);
+      const o = bump(A.apps, n, 1, { subs: 0 }); o.subs++;
+    });
 
     const ev = getEventsForMatch(m);
 
@@ -493,16 +520,83 @@ function renderH2H(list) {
 }
 
 function aggregateFromStats(playersMap) {
+  /* Allineato ad aggregate() dalle partite: prova/ex/fuori rosa in un'unica
+     voce trial_group sotto classifica (somme di gol/assist/MVP/cartellini
+     e totali portiere), presenze prova/ex escluse. La stessa persona che
+     arriva con più righe/id (es. id prova + id rosa, o nome display_name)
+     si fonde prima col massimo per contatore — sono totali cumulativi,
+     sommarli o sovrascriverli li falserebbe — poi le persone diverse
+     fuori rosa si sommano nella voce generica. Niente righe separate. */
   const A = { apps: {}, goals: {}, assists: {}, mvp: {}, yellow: {}, red: {}, gk: {} };
+  const num = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const nameKey = v => String(v || '').toLowerCase().replace(/[\s\u3000・\-_]+/g, '');
+  const persons = new Map();
   Object.entries(playersMap || {}).forEach(([id, st]) => {
-    const p = P.find(x => x.id === id) || null;
-    const raw = p ? D().playerName(p, YC.lang()) : (st.name_kanji || st.name_romaji || id);
-    const put = (bucket, n, extra) => { if (n > 0) bucket[id] = Object.assign({ p, raw, n, isTrialGroup: false }, extra || {}); };
-    put(A.apps, st.caps || 0, { subs: st.subs || 0 });
-    put(A.goals, st.goals || 0); put(A.assists, st.assists || 0); put(A.mvp, st.mvps || 0);
-    put(A.yellow, st.yellows || 0); put(A.red, st.reds || 0);
-    if ((st.goals_conceded || 0) > 0 || (st.clean_sheets || 0) > 0 || (p && p.role === 'gk' && (st.caps || 0) > 0)) {
-      A.gk[id] = { p, raw, n: st.goals_conceded || 0, played: st.caps || 0, cleanSheets: st.clean_sheets || 0, isTrialGroup: false };
+    if (!st || typeof st !== 'object') return;
+    const stName = st.display_name || st.displayName ||
+      (typeof st.name === 'string' ? st.name : '') || st.name_kanji || st.name_romaji || '';
+    const p = P.find(x => String(x.id) === String(id)) ||
+      (stName ? D().findPlayer(P, stName) : null);
+    const grouped = !p || isGroupedObj(p) || isGroupedObj(st);
+    const raw = p ? D().playerName(p, YC.lang()) : (stName || id);
+    const personKey = grouped
+      ? 'grouped:' + (nameKey(stName) || ('id:' + id))
+      : 'player:' + p.id;
+    const row = {
+      p: grouped ? null : p, raw, grouped,
+      caps: num(st.caps), subs: num(st.subs), goals: num(st.goals),
+      assists: num(st.assists), mvps: num(st.mvps),
+      yellows: num(st.yellows), reds: num(st.reds),
+      conceded: num(st.goals_conceded), cleanSheets: num(st.clean_sheets),
+      gkMatches: num(st.gk_matches != null ? st.gk_matches : st.gkMatches),
+      isGkRole: (p && p.role === 'gk') || /^(gk|goalkeeper)$/i.test(String(st.role || st.position || ''))
+    };
+    const prev = persons.get(personKey);
+    if (!prev) { persons.set(personKey, row); return; }
+    ['caps', 'subs', 'goals', 'assists', 'mvps', 'yellows', 'reds',
+      'conceded', 'cleanSheets', 'gkMatches']
+      .forEach(k => { prev[k] = Math.max(prev[k], row[k]); });
+    prev.isGkRole = prev.isGkRole || row.isGkRole;
+  });
+
+  const putOfficial = (bucket, person, n, extra) => {
+    if (n > 0) bucket[person.p.id] = Object.assign(
+      { p: person.p, raw: person.raw, n, isTrialGroup: false }, extra || {});
+  };
+  const bumpGroup = (bucket, n, extra) => {
+    if (!(n > 0) && !extra) return null;
+    const o = bucket.trial_group || (bucket.trial_group = Object.assign(
+      { p: null, raw: 'trial_group', n: 0, isTrialGroup: true }, extra || {}));
+    o.n += n;
+    return o;
+  };
+  persons.forEach(person => {
+    const gkPlayed = person.gkMatches > 0 ? person.gkMatches
+      : (person.isGkRole || person.conceded > 0 || person.cleanSheets > 0 ? person.caps : 0);
+    const gkEligible = gkPlayed > 0 || person.conceded > 0 || person.cleanSheets > 0;
+    if (!person.grouped) {
+      putOfficial(A.apps, person, person.caps, { subs: person.subs });
+      putOfficial(A.goals, person, person.goals);
+      putOfficial(A.assists, person, person.assists);
+      putOfficial(A.mvp, person, person.mvps);
+      putOfficial(A.yellow, person, person.yellows);
+      putOfficial(A.red, person, person.reds);
+      if (gkEligible) {
+        A.gk[person.p.id] = { p: person.p, raw: person.raw, n: person.conceded,
+          played: gkPlayed, cleanSheets: person.cleanSheets, isTrialGroup: false };
+      }
+      return;
+    }
+    /* Presenze fuori rosa: escluse, nessuna voce trial_group in apps. */
+    bumpGroup(A.goals, person.goals);
+    bumpGroup(A.assists, person.assists);
+    bumpGroup(A.mvp, person.mvps);
+    bumpGroup(A.yellow, person.yellows);
+    bumpGroup(A.red, person.reds);
+    if (gkEligible) {
+      const o = bumpGroup(A.gk, person.conceded, { played: 0, cleanSheets: 0 });
+      o.played += gkPlayed;
+      o.cleanSheets += person.cleanSheets;
     }
   });
   return A;
@@ -515,7 +609,9 @@ function renderRankings(list) {
   const A = useApi ? aggregateFromStats(API_STATS) : aggregate(list), V = Object.values, n = list.length;
   const byN = (a, b) => b.n - a.n || ((b.p && b.p.caps) || 0) - ((a.p && a.p.caps) || 0);
   const unit = u => o => `${o.n} ${t(u)}`;
-  const gkRows = V(A.gk).filter(o => !o.p || o.p.role === 'gk').map(o => Object.assign(o, { avg: o.played ? o.n / o.played : 0 }));
+  /* Chi ha giocato in porta resta in classifica GK anche se il ruolo in
+     rosa non è gk; la voce trial_group è già l'unica riga prova/ex. */
+  const gkRows = V(A.gk).map(o => Object.assign(o, { avg: o.played ? o.n / o.played : 0 }));
   
   document.getElementById('rankings').innerHTML =
     rankCard('apps', 'fa-running', t('s.r_apps'), t('s.r_apps_hint'), V(A.apps), o => `${o.n}${o.subs ? ` <small>(${o.subs})</small>` : ''}<small>${n ? Math.round(o.n / n * 100) : 0}%</small>`, (a, b) => b.n - a.n || a.subs - b.subs) +
