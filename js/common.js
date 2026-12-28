@@ -239,8 +239,8 @@
     </div>
     <div class="desktop-nav-wrapper"><nav class="main-nav" aria-label="Main">
       <div class="nav-item dropdown">
-        <span class="dropdown-toggle${grp(['about'])}" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.about_group"></span> <i class="fas fa-chevron-down nav-arrow"></i></span>
-        <div class="dropdown-menu">${item('about.html', 'nav.about', 'about')}<a href="index.html#gallery" data-i18n="nav.gallery"></a><a href="index.html#sponsors" data-i18n="nav.sponsors"></a></div>
+        <span class="dropdown-toggle${grp(['about','gallery','sponsors'])}" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.about_group"></span> <i class="fas fa-chevron-down nav-arrow"></i></span>
+        <div class="dropdown-menu">${item('about.html', 'nav.about', 'about')}${item('gallery.html', 'nav.gallery', 'gallery')}${item('sponsors.html', 'nav.sponsors', 'sponsors')}</div>
       </div>
       <div class="nav-item dropdown">
         <span class="dropdown-toggle${grp(['players', 'stats'])}" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav.team_group"></span> <i class="fas fa-chevron-down nav-arrow"></i></span>
@@ -264,7 +264,7 @@
     <a href="index.html" class="mobile-link${on('home')}"><i class="fas fa-home menu-icon"></i> <span data-i18n="nav.home"></span></a>
     <div class="mobile-dropdown-group">
       <button class="mobile-dropdown-toggle"><div class="mobile-dropdown-toggle-left"><i class="fas fa-flag menu-icon"></i><span data-i18n="nav.about_group"></span></div><i class="fas fa-chevron-down mobile-arrow" style="color:#87ceeb"></i></button>
-      <div class="mobile-submenu hidden"><a href="about.html" class="mobile-link sub${on('about')}" data-i18n="nav.about"></a><a href="index.html#gallery" class="mobile-link sub" data-i18n="nav.gallery"></a><a href="index.html#sponsors" class="mobile-link sub" data-i18n="nav.sponsors"></a></div>
+      <div class="mobile-submenu hidden"><a href="about.html" class="mobile-link sub${on('about')}" data-i18n="nav.about"></a><a href="gallery.html" class="mobile-link sub${on('gallery')}" data-i18n="nav.gallery"></a><a href="sponsors.html" class="mobile-link sub${on('sponsors')}" data-i18n="nav.sponsors"></a></div>
     </div>
     <div class="mobile-dropdown-group">
       <button class="mobile-dropdown-toggle"><div class="mobile-dropdown-toggle-left"><i class="fas fa-shield-alt menu-icon"></i><span data-i18n="nav.team_group"></span></div><i class="fas fa-chevron-down mobile-arrow" style="color:#87ceeb"></i></button>
@@ -292,7 +292,7 @@
       <a href="https://youtube.com/@yokohamacalcio?si=NBPkZ0qFxFVrOIof" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
     </div>
   </div>
-  <div class="footer-col"><h4 data-i18n="nav.about_group"></h4><a href="about.html" data-i18n="nav.about"></a><a href="index.html#gallery" data-i18n="nav.gallery"></a><a href="index.html#sponsors" data-i18n="nav.sponsors"></a><a href="index.html#shop" data-i18n="nav.shop"></a></div>
+  <div class="footer-col"><h4 data-i18n="nav.about_group"></h4><a href="about.html" data-i18n="nav.about"></a><a href="gallery.html" data-i18n="nav.gallery"></a><a href="sponsors.html" data-i18n="nav.sponsors"></a><a href="index.html#shop" data-i18n="nav.shop"></a></div>
   <div class="footer-col"><h4 data-i18n="nav.team_group"></h4><a href="players.html" data-i18n="nav.players"></a><a href="stats.html" data-i18n="nav.stats"></a><a href="matches.html" data-i18n="nav.matches"></a></div>
   <div class="footer-col"><h4 data-i18n="nav.join"></h4><a href="join.html" data-i18n="nav.join_info"></a><a href="faq.html" data-i18n="nav.faq"></a><a href="${TRIAL}#training" data-i18n="nav.trial"></a><a href="privacy.html" data-i18n="footer.privacy"></a></div>
 </div><p class="footer-copy">&copy; <span id="currentYear"></span> Yokohama Calcio. All Rights Reserved.</p></footer>`;

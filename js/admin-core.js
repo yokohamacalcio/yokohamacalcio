@@ -20,7 +20,7 @@
     matches: { path: 'matches.json', def: [] }, players: { path: 'players.json', def: [] },
     opponents: { path: 'opponents.json', def: {} }, locations: { path: 'locations.json', def: {} },
     competitions: { path: 'competitions.json', def: [] }, news: { path: 'news.json', def: [] },
-    trainings: { path: 'trainings.json', def: [] }, standings: { path: 'standings.json', def: {} }, stats: { path: 'stats.json', def: {} }
+    trainings: { path: 'trainings.json', def: [] }, gallery: { path: 'gallery.json', def: { albums: [] } }, standings: { path: 'standings.json', def: {} }, stats: { path: 'stats.json', def: {} }
   };
   const State = { lang: sessionStorage.getItem('yc_admin_lang') || localStorage.getItem('preferred_lang') || 'it', token: sessionStorage.getItem(TOKEN_KEY) || '', branch: 'main', canPush: true, data: {}, shas: {}, wrap: {}, sort: {}, q: {}, editing: {} };
   Object.keys(FILES).forEach(k => { State.data[k] = JSON.parse(JSON.stringify(FILES[k].def)); });
@@ -154,6 +154,33 @@
     }
   }
   const save = async (changes, msg) => { try { await commit(changes, msg); return true; } catch (e) { if (e.message === 'cancelled') toast('info', '↩︎ ' + t('cancel')); else toast('error', '❌ ' + e.message, 8000); if (e.status === 401) setTimeout(logout, 2500); return false; } };
+
+
+  /* Commit generico su un branch (anche orphan dedicato, es. gallery-media).
+     entries: {path, content, encoding:'utf-8'|'base64'} oppure {path, delete:true}. */
+  async function commitFiles(branch, entries, message, opts = {}) {
+    if (!State.canPush) throw new Error(t('readOnly'));
+    const blobs = [];
+    for (const e of entries) {
+      if (e.delete) { blobs.push({ path: e.path, mode: '100644', type: 'blob', sha: null }); continue; }
+      const b = await gh('POST', '/git/blobs', { content: e.content, encoding: e.encoding || 'utf-8' });
+      blobs.push({ path: e.path, mode: '100644', type: 'blob', sha: b.sha });
+    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ref = await gh('GET', '/git/ref/heads/' + encodeURIComponent(branch));
+      if (!ref && !opts.createOrphan) throw new Error('Branch non trovato: ' + branch);
+      let baseTree = null, parents = [];
+      if (ref) { const hc = await gh('GET', '/git/commits/' + ref.object.sha); baseTree = hc.tree.sha; parents = [ref.object.sha]; }
+      const treeBody = { tree: blobs }; if (baseTree) treeBody.base_tree = baseTree;
+      const nt = await gh('POST', '/git/trees', treeBody);
+      const nc = await gh('POST', '/git/commits', { message, tree: nt.sha, parents });
+      try {
+        if (ref) await gh('PATCH', '/git/refs/heads/' + encodeURIComponent(branch), { sha: nc.sha });
+        else await gh('POST', '/git/refs', { ref: 'refs/heads/' + branch, sha: nc.sha });
+        return nc.sha;
+      } catch (e) { if (e.status !== 422 || attempt) throw e; }
+    }
+  }
 
   /* ---------- login ---------- */
   async function login(token) {
@@ -400,7 +427,7 @@
   $('importFile').addEventListener('change', e => e.target.files[0] && importBackup(e.target.files[0]));
   $('loginForm').addEventListener('submit', e => { e.preventDefault(); const v = $('inputToken').value.trim(); if (v) login(v); });
 
-  window.AD = { State, FILES, ENT, $, $$, esc, cleanStr, isJa, todayJST, num, slug, normKey, t, addDict, applyI18n, hooks, toast, modal, confirmBox, promptBox, save, commit, actions, pname, nm, renderEntities, unwrap, isDirty: null, recalc: null };
+  window.AD = { State, FILES, ENT, $, $$, esc, cleanStr, isJa, todayJST, num, slug, normKey, t, addDict, applyI18n, hooks, toast, modal, confirmBox, promptBox, save, commit, commitFiles, gh, actions, pname, nm, renderEntities, unwrap, isDirty: null, recalc: null };
   window.addEventListener('DOMContentLoaded', () => {
     if (sessionStorage.getItem('yc_admin_dark') === '1') { document.body.classList.add('dark'); $('darkIcon').className = 'fas fa-sun'; }
     applyI18n(); renderEntities();

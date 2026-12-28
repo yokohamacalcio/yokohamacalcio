@@ -666,6 +666,8 @@ PAGES = [
     ('kanagawa-league.html', '/kanagawa-league.html', '0.8', 'weekly', ['kanagawa-league.html', 'matches.json', 'stats.json', 'competitions.json', 'standings.json']),
     ('yokohama-league.html', '/yokohama-league.html', '0.8', 'weekly', ['yokohama-league.html', 'matches.json', 'stats.json', 'competitions.json', 'standings.json']),
     ('about.html', '/about.html', '0.7', 'monthly', ['about.html', 'players.json']),
+    ('gallery.html', '/gallery.html', '0.7', 'weekly', ['gallery.html', 'gallery.json']),
+    ('sponsors.html', '/sponsors.html', '0.7', 'monthly', ['sponsors.html']),
     ('join.html', '/join.html', '0.8', 'weekly', ['join.html', 'trainings.json']),
     ('contact.html', '/contact.html', '0.7', 'weekly', ['contact.html', 'trainings.json']),
     ('faq.html', '/faq.html', '0.6', 'monthly', ['faq.html']),
@@ -783,7 +785,7 @@ def build_calendar(matches, trainings, locations, opponents):
 # .context-links ricomparsi (vecchio template, copia-incolla) e normalizza
 # il ?v= degli asset condivisi, cosi' browser/CDN non servono CSS/JS vecchi.
 # Non aggiungere qui la generazione di blocchi/paragrafi di link correlati.
-ASSET_VERSION = '20261228d'
+ASSET_VERSION = '20261228g'
 _RELATED_NAV_RE = re.compile(
     r'\n*<nav[^>]*aria-label="関連ページ"[^>]*>.*?</nav>\n*', re.S)
 _CONTEXT_LINKS_RE = re.compile(
