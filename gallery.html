@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ギャラリー | Yokohama Calcio</title>
+<meta name="description" content="Yokohama Calcioの試合・トレーニング写真ギャラリー。横浜の社会人サッカーチームの活動をご覧ください。">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="./immagini/logo.png?v=2" type="image/png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261228d">
+<link rel="stylesheet" href="site-extras.css?v=20261228e">
+<link rel="stylesheet" href="gallery-preview.css?v=preview1">
+<script src="js/common.js?v=20261228e"></script>
+</head><body>
+<script>YC.mountHeader('about')</script>
+<section class="page-hero"><div class="container">
+<h1><i class="fas fa-images"></i> <span data-i18n="g.title">ギャラリー</span></h1>
+<p data-i18n="g.intro">試合とトレーニングの写真を、アルバムごとにご紹介します。</p>
+</div></section>
+<main class="section" style="padding-top:0"><div class="container">
+<div class="preview-note" data-i18n="g.preview">これはデザイン確認用プレビューです。写真のアップロードはまだ公開サイトへ保存されません。</div>
+<div class="album-filters" id="albumFilters" role="tablist" aria-label="Gallery filters"></div>
+<section class="album-grid" id="albumGrid" aria-live="polite"></section>
+
+<section class="admin-preview" id="adminPreview">
+<h2><i class="fas fa-cloud-arrow-up"></i> <span data-i18n="g.admin_title">管理者用：写真アップロード（プレビュー）</span></h2>
+<p class="small-note" data-i18n="g.admin_intro">サイト管理画面からアルバムを作成し、最大12枚を選んでWebPへ変換、カバー・タグ・公開同意・承認状態を設定する想定です。</p>
+<div class="admin-grid">
+<div class="admin-card">
+<div class="drop-zone" id="dropZone"><i class="fas fa-images" style="font-size:2rem"></i><br><span data-i18n="g.drop">写真をここへドロップ、または選択</span><br><input id="photoInput" type="file" accept="image/*" multiple></div>
+<div class="upload-list" id="uploadList"></div>
+<p class="small-note" id="uploadStatus"></p>
+</div>
+<div class="admin-card">
+<label data-i18n="g.album_name">アルバム名</label><input id="albumName" value="試合アルバム">
+<label data-i18n="g.competition">大会</label><select id="albumCompetition"><option>神奈川県リーグ3部</option><option>横浜市リーグ3部</option><option>横浜市民大会</option><option>練習試合</option><option>トレーニング</option></select>
+<label data-i18n="g.opponent">対戦相手</label><input id="albumOpponent" placeholder="Opponent">
+<label data-i18n="g.tags">選手タグ</label><input id="albumTags" placeholder="#5, #7, #10">
+<label data-i18n="g.status">公開状態</label><select id="albumStatus"><option value="draft">下書き / Bozza / Draft</option><option value="review">確認待ち / Revisione / Review</option><option value="published">公開 / Pubblicato / Published</option></select>
+<label class="checkline"><input type="checkbox" id="consentCheck"><span data-i18n="g.consent">写っている人の公開同意を確認しました</span></label>
+<div class="admin-actions"><button class="btn-soft" type="button" id="coverBtn" data-i18n="g.cover">最初の写真をカバーにする</button><button class="btn-primary" type="button" id="savePreviewBtn" data-i18n="g.save">プレビュー保存</button></div>
+<p class="small-note" id="saveStatus"></p>
+</div>
+</div>
+</section>
+</div></main>
+<script>YC.mountFooter()</script>
+<script>
+YC.register({
+ja:{'g.title':'ギャラリー','g.intro':'試合とトレーニングの写真を、アルバムごとにご紹介します。','g.preview':'これはデザイン確認用プレビューです。写真のアップロードはまだ公開サイトへ保存されません。','g.admin_title':'管理者用：写真アップロード（プレビュー）','g.admin_intro':'サイト管理画面からアルバムを作成し、最大12枚を選んでWebPへ変換、カバー・タグ・公開同意・承認状態を設定する想定です。','g.drop':'写真をここへドロップ、または選択','g.album_name':'アルバム名','g.competition':'大会','g.opponent':'対戦相手','g.tags':'選手タグ','g.status':'公開状態','g.consent':'写っている人の公開同意を確認しました','g.cover':'最初の写真をカバーにする','g.save':'プレビュー保存','g.all':'すべて','g.match':'試合','g.training':'トレーニング','g.team':'チーム','g.photos':'枚','g.album1':'チームフォト','g.album2':'試合の瞬間','g.album3':'ピッチの仲間たち','g.desc':'Yokohama Calcioの活動写真です。'},
+it:{'g.title':'Galleria','g.intro':'Foto di partite e allenamenti, organizzate per album.','g.preview':'Anteprima per approvazione design. Le foto caricate non vengono ancora salvate sul sito pubblico.','g.admin_title':'Admin: caricamento foto (anteprima)','g.admin_intro':'Da admin sito: crea album, scegli massimo 12 foto, converti in WebP, imposta copertina, tag, consenso e moderazione.','g.drop':'Trascina le foto qui o selezionale','g.album_name':'Nome album','g.competition':'Competizione','g.opponent':'Avversario','g.tags':'Tag giocatori','g.status':'Stato pubblicazione','g.consent':'Ho verificato il consenso alla pubblicazione delle persone fotografate','g.cover':'Prima foto come copertina','g.save':'Salva anteprima','g.all':'Tutti','g.match':'Partite','g.training':'Allenamenti','g.team':'Squadra','g.photos':'foto','g.album1':'Foto squadra','g.album2':'Momenti di partita','g.album3':'Compagni in campo','g.desc':'Foto delle attività Yokohama Calcio.'},
+en:{'g.title':'Gallery','g.intro':'Match and training photos, organised by album.','g.preview':'Design approval preview. Uploaded photos are not saved to the public site yet.','g.admin_title':'Admin: photo upload (preview)','g.admin_intro':'From site admin: create an album, choose up to 12 photos, convert to WebP, set cover, tags, consent and moderation.','g.drop':'Drop photos here or select them','g.album_name':'Album name','g.competition':'Competition','g.opponent':'Opponent','g.tags':'Player tags','g.status':'Publication status','g.consent':'I verified publication consent for people in the photos','g.cover':'Use first photo as cover','g.save':'Save preview','g.all':'All','g.match':'Matches','g.training':'Training','g.team':'Team','g.photos':'photos','g.album1':'Team photo','g.album2':'Match moments','g.album3':'Teammates on the pitch','g.desc':'Yokohama Calcio activity photos.'}
+});
+YC.boot({title:{ja:'ギャラリー | Yokohama Calcio',it:'Galleria | Yokohama Calcio',en:'Gallery | Yokohama Calcio'}});
+const albums=[
+{cat:'team',img:'immagini/gallery/foto1.jpeg',title:'g.album1',meta:'YOKOHAMA CALCIO',count:12,tags:['2026','Team']},
+{cat:'match',img:'immagini/gallery/foto2.jpeg',title:'g.album2',meta:'MATCH',count:12,tags:['Match','Yokohama']},
+{cat:'training',img:'immagini/gallery/foto3.jpeg',title:'g.album3',meta:'TRAINING',count:8,tags:['Training','Team']},
+{cat:'match',img:'immagini/gallery/foto4.jpeg',title:'g.album2',meta:'MATCH',count:10,tags:['Match']},
+{cat:'team',img:'immagini/gallery/foto5.jpeg',title:'g.album1',meta:'YOKOHAMA CALCIO',count:9,tags:['Team']}
+];
+let filter='all';
+function renderGallery(){
+ const cats=[['all','g.all'],['match','g.match'],['training','g.training'],['team','g.team']];
+ document.getElementById('albumFilters').innerHTML=cats.map(([k,label])=>`<button class="${filter===k?'active':''}" data-filter="${k}">${YC.t(label)}</button>`).join('');
+ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderGallery();});
+ document.getElementById('albumGrid').innerHTML=albums.filter(a=>filter==='all'||a.cat===filter).map(a=>`<article class="album-card"><div class="album-cover"><img src="${a.img}" alt="${YC.t(a.title)}" loading="lazy"><span class="album-count"><i class="fas fa-images"></i> ${a.count} ${YC.t('g.photos')}</span></div><div class="album-body"><div class="album-meta">${a.meta}</div><h2>${YC.t(a.title)}</h2><p>${YC.t('g.desc')}</p><div class="tag-row">${a.tags.map(t=>`<span>${t}</span>`).join('')}</div></div></article>`).join('');
+}
+renderGallery();document.addEventListener('yc:langchange',renderGallery);
+const input=document.getElementById('photoInput'),list=document.getElementById('uploadList'),status=document.getElementById('uploadStatus'),drop=document.getElementById('dropZone');
+async function handleFiles(files){
+ const selected=[...files].slice(0,12);list.innerHTML='';
+ for(const file of selected){
+  const bmp=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);
+  canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(r=>canvas.toBlob(r,'image/webp',.82));
+  const url=URL.createObjectURL(blob);
+  list.insertAdjacentHTML('beforeend',`<div class="upload-item"><img src="${url}" alt=""><span>WebP ${Math.round(blob.size/1024)} KB</span></div>`);
+ }
+ status.textContent=selected.length+' / 12 WebP preview';
+}
+input.addEventListener('change',()=>handleFiles(input.files));
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag')}));
+drop.addEventListener('drop',ev=>handleFiles(ev.dataTransfer.files));
+document.getElementById('savePreviewBtn').onclick=()=>{
+ const consent=document.getElementById('consentCheck').checked;
+ document.getElementById('saveStatus').textContent=consent?'Preview only: album draft ready for storage integration.':'Consent check required before publication.';
+};
+</script>
+</body></html>
