@@ -1365,21 +1365,6 @@
   line-height: 1.3;
 }
 
-/* --- Gallery --- */
-#gallery .gallery-compact-grid {
-  min-width: 0;
-}
-#gallery .gallery-compact-item {
-  position: relative;
-  overflow: hidden;
-  min-width: 0;
-}
-#gallery .gallery-compact-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
 
 /* --- Shop --- */
 #shop .shop-card {
@@ -1523,8 +1508,6 @@
 }
 
 /* --- Home live data preview: same cards/buttons, no redesign --- */
-#gallery .home-album-meta { text-align:center; margin:18px auto 0; max-width:680px; line-height:1.6; }
-#gallery .home-album-meta strong { display:block; font-size:1.05rem; color:var(--dark-navy,#003c82); }
 #sponsors .partner-cta-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:16px; }
 #sponsors .partner-cta-actions .google-form-btn { margin:0; }
 
@@ -1715,26 +1698,6 @@
   </div>
 </section>
 
-<section class="section gallery-section" id="gallery">
-  <div class="container">
-    <h2 class="section-title"><i class="fas fa-camera"></i> <span data-i18n="i.gal_title">フォトギャラリー</span></h2>
-    <div class="gallery-compact-grid" id="homeGalleryGrid">
-      <div class="gallery-compact-item item-featured" data-src="./immagini/gallery/foto1.jpeg"><img src="./immagini/gallery/foto1.jpeg" alt="横浜で活動する社会人サッカーチーム Yokohama Calcioの集合写真" width="1477" height="1108" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
-      <div class="gallery-compact-item" data-src="./immagini/gallery/foto2.jpeg"><img src="./immagini/gallery/foto2.jpeg" alt="Yokohama Calcioの選手たちが横浜のグラウンドでプレーする様子" width="1477" height="1108" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
-      <div class="gallery-compact-item" data-src="./immagini/gallery/foto3.jpeg"><img src="./immagini/gallery/foto3.jpeg" alt="Yokohama Calcioの試合中のプレー" width="1477" height="1108" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
-      <div class="gallery-compact-item" data-src="./immagini/gallery/foto4.jpeg"><img src="./immagini/gallery/foto4.jpeg" alt="Yokohama Calcioのチームメイトとの試合風景" width="1397" height="1172" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
-      <div class="gallery-compact-item" data-src="./immagini/gallery/foto5.jpeg"><img src="./immagini/gallery/foto5.jpeg" alt="横浜の社会人サッカー Yokohama Calcioの選手たち" width="1477" height="1108" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
-    </div>
-    <p class="home-album-meta" id="homeAlbumMeta" hidden></p>
-    <div class="section-actions"><a href="gallery.html" class="google-form-btn btn-w-sm"><i class="fas fa-images"></i> <span data-i18n="i.gal_all">ギャラリーを見る</span></a></div>
-  </div>
-</section>
-<div class="lightbox-modal" id="lightboxModal" aria-hidden="true">
-  <button class="lightbox-close" id="lightboxClose" aria-label="Close"><i class="fas fa-times"></i></button>
-  <button class="lightbox-prev" id="lightboxPrev" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
-  <button class="lightbox-next" id="lightboxNext" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
-  <div class="lightbox-content"><img src="" alt="Gallery" class="lightbox-img" id="lightboxImg"></div>
-</div>
 
 <section class="section shop-section" id="shop">
   <div class="container">
@@ -2226,62 +2189,46 @@ document.addEventListener('click', e => {
   }
 });
 
+// Loop hero: ultime foto pubblicate con consenso da gallery.json, fallback statico.
 (function () {
-  const imgs = [1, 2, 3, 4, 5].map(n => './immagini/gallery/foto' + n + '.jpeg');
+  const fallback = [1, 2, 3, 4, 5].map(n => './immagini/gallery/foto' + n + '.jpeg');
   const a = document.querySelector('.hero-bg-slide.active'), b = document.getElementById('heroBgNext');
-  if (!a || !b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let i = 0;
-  setInterval(() => {
-    if (document.hidden) return;
-    const cur = document.querySelector('.hero-bg-slide.active');
-    if (!cur) return;
-    i = (i + 1) % imgs.length;
-    const nxt = cur === a ? b : a;
-    nxt.style.backgroundImage = "url('" + imgs[i] + "')"; nxt.classList.add('active'); cur.classList.remove('active');
-  }, 5000);
-})();
-
-(function () {
-  const grid = document.getElementById('homeGalleryGrid');
-  const meta = document.getElementById('homeAlbumMeta');
-  const lb = document.getElementById('lightboxModal'), img = document.getElementById('lightboxImg');
-  if (!grid || !lb || !img) return;
-  let items = [], cur = 0, album = null;
-  const open = i => { if (!items.length) return; cur = (i + items.length) % items.length; img.src = items[cur].dataset.src; lb.classList.add('active'); lb.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
-  const close = () => { lb.classList.remove('active'); lb.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; };
-  const bind = () => { items = [...grid.querySelectorAll('.gallery-compact-item')]; items.forEach((it, i) => it.addEventListener('click', () => open(i))); };
-  const loc = (v, lang) => !v ? '' : typeof v === 'object' ? (v[lang] || v.ja || v.en || v.it || '') : String(v);
-  const renderAlbum = () => {
-    if (!album) return;
-    const lang = YC.lang();
-    const photos = [...(album.photos || [])];
-    const coverIdx = photos.findIndex(ph => ph.id === album.cover_photo_id);
-    if (coverIdx > 0) photos.unshift(photos.splice(coverIdx, 1)[0]);
-    grid.innerHTML = photos.slice(0, 5).map((ph, i) => {
-      const src = ph.src || ph.thumb || '', thumb = ph.thumb || src;
-      const alt = loc(ph.alt, lang) || loc(album.title, lang);
-      return `<div class="gallery-compact-item${i === 0 ? ' item-featured' : ''}" data-src="${esc(src)}"><img src="${esc(thumb)}" alt="${esc(alt)}" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>`;
-    }).join('');
-    if (meta) {
-      const bits = [album.date ? YC.data.fmtDate(album.date, lang) : '', `${(album.photos || []).length} ${t('i.photos')}`].filter(Boolean).join(' · ');
-      meta.innerHTML = `<strong>${esc(t('i.gal_latest'))}: ${esc(loc(album.title, lang))}</strong>${esc(bits)}`;
-      meta.hidden = false;
-    }
-    bind();
+  if (!a || !b) return;
+  let imgs = fallback, i = 0, timer = null;
+  const show = src => { a.style.backgroundImage = "url('" + src + "')"; a.classList.add('active'); b.classList.remove('active'); i = 0; };
+  const start = () => {
+    if (timer || imgs.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    timer = setInterval(() => {
+      if (document.hidden) return;
+      const cur = document.querySelector('.hero-bg-slide.active');
+      if (!cur) return;
+      const next = (i + 1) % imgs.length;
+      const pre = new Image();
+      pre.onload = () => {
+        i = next;
+        const nxt = cur === a ? b : a;
+        nxt.style.backgroundImage = "url('" + imgs[i] + "')"; nxt.classList.add('active'); cur.classList.remove('active');
+      };
+      pre.src = imgs[next];
+    }, 5000);
   };
-  bind();
+  start();
   YC.fetchJson('gallery.json', { albums: [] }).then(data => {
-    album = ((data && data.albums) || [])
-      .filter(a => a && a.status === 'published' && a.consent_verified === true && (a.photos || []).length)
-      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0] || null;
-    renderAlbum();
+    const seen = new Set(), photos = [];
+    // Ultimo album aggiunto per primo: le foto nuove entrano subito nel loop.
+    [...((data && data.albums) || [])].reverse()
+      .filter(al => al && al.status === 'published' && al.consent_verified === true && (al.photos || []).length)
+      .forEach(al => {
+        const list = [...al.photos];
+        const coverIdx = list.findIndex(ph => ph.id === al.cover_photo_id);
+        if (coverIdx > 0) list.unshift(list.splice(coverIdx, 1)[0]);
+        list.forEach(ph => {
+          const src = ph && (ph.src || ph.thumb);
+          if (src && !seen.has(src) && photos.length < 8) { seen.add(src); photos.push(src); }
+        });
+      });
+    if (photos.length) { imgs = photos; show(imgs[0]); start(); }
   }).catch(() => {});
-  document.addEventListener('yc:langchange', renderAlbum);
-  document.getElementById('lightboxClose').addEventListener('click', close);
-  document.getElementById('lightboxPrev').addEventListener('click', () => open(cur - 1));
-  document.getElementById('lightboxNext').addEventListener('click', () => open(cur + 1));
-  lb.addEventListener('click', e => { if (e.target === lb) close(); });
-  document.addEventListener('keydown', e => { if (!lb.classList.contains('active')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') open(cur - 1); if (e.key === 'ArrowRight') open(cur + 1); });
 })();
 YC.data.load(['matches', 'opponents', 'locations', 'players'])
   .then(d => { D = d; renderMatches(); })
