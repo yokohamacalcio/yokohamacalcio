@@ -775,3 +775,18 @@ textarea.form-control { height: auto; min-height: 120px; padding: 12px 14px; }
 .stats-section-title { font-family: var(--font-brand, 'Bebas Neue', sans-serif); font-size: 1.7rem; color: var(--dark-navy, #003c82); border-bottom: 3px solid var(--dark-navy, #003c82); padding-bottom: 8px; margin: 40px 0 22px; display: flex; align-items: center; gap: 10px; letter-spacing: 1px; }
 .stats-section-title i { color: var(--primary-sky, #87ceeb); }
 @media (max-width: 600px) { .stats-table th, .stats-table td { padding: 8px 4px; font-size: .76rem; } }
+
+/* ---------- 14. RECLUTAMENTO GIOCATORI (募集 / non募集) ----------
+   Stato da YC Hub (js/common.js): html[data-recruiting="open|closed"].
+   Aperto (anche fallback senza API): nessuna regola qui sotto si applica,
+   aspetto originale intatto, footer compreso. Chiuso: niente CTA join/prova,
+   niente voci join/prova in menu/footer, avviso visibile. */
+.recruiting-notice { display: none; align-items: flex-start; gap: 12px; background: #f2f8fc; border: 1px solid #87ceeb; border-left: 6px solid #003c82; border-radius: 12px; padding: 16px 18px; margin: 0 0 22px; color: #00224a; }
+.recruiting-notice i { color: #003c82; font-size: 1.15rem; margin-top: 2px; }
+.recruiting-notice strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+.recruiting-notice p { margin: 0; font-size: .92rem; line-height: 1.6; color: #334155; }
+html[data-recruiting="closed"] [data-recruiting-notice] { display: flex; }
+html[data-recruiting="closed"] [data-recruiting-hide],
+html[data-recruiting="closed"] a[href^="join.html"],
+html[data-recruiting="closed"] a[href*="type=trial"],
+html[data-recruiting="closed"] .floating-cta { display: none !important; }

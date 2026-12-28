@@ -29,11 +29,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="style.css?v=20261228d">
-<link rel="stylesheet" href="site-extras.css?v=20261228d">
+<link rel="stylesheet" href="site-extras.css?v=20261228e">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js');</script>
-<script src="js/common.js?v=20261228d"></script>
+<script src="js/common.js?v=20261228e"></script>
 <script src="js/data.js?v=20261228d"></script>
 <script type="application/ld+json">
 {
@@ -743,10 +743,12 @@
 
 <section class="page-hero" id="joinHero"><div class="container">
   <h1><i class="fas fa-user-plus"></i> <span data-i18n="j.title">入団・体験のご案内</span></h1>
-  <p data-i18n="j.intro">横浜で、本気でサッカーを楽しみたい経験者を募集しています。まずは体験参加から。</p>
+  <p data-i18n="j.intro" data-i18n-closed="j.intro_closed">横浜で、本気でサッカーを楽しみたい経験者を募集しています。まずは体験参加から。</p>
 </div></section>
 
 <main class="section join-main" id="joinPage"><div class="container"><div class="join-wrap">
+
+  <div class="recruiting-notice" data-recruiting-notice hidden role="status"><i class="fas fa-circle-info" aria-hidden="true"></i><div><strong data-i18n="rec.closed_title">現在、選手の新規募集はお休みしています</strong><p data-i18n="rec.closed_text">選手の新規募集は現在お休みしています。再開の際はこのサイトでお知らせします。スタッフ応募・練習試合・スポンサーのご相談は引き続き受け付けています。</p></div></div>
 
   <div class="join-facts">
     <div class="join-fact">
@@ -771,7 +773,7 @@
     </div>
   </div>
 
-  <section class="join-block" id="next">
+  <section class="join-block" id="next" data-recruiting-hide>
     <h2><i class="fas fa-calendar-check"></i> <span data-i18n="j.next_h">次の体験日</span></h2>
     <div class="join-next" id="nextTrials">
       <div class="join-sk" aria-hidden="true"></div>
@@ -844,7 +846,7 @@
   <section class="join-block" id="who">
     <h2><i class="fas fa-users"></i> <span data-i18n="j.who_h">募集している人</span></h2>
     <div class="join-who">
-      <div>
+      <div data-recruiting-hide>
         <h3><i class="fas fa-running" aria-hidden="true"></i> <span data-i18n="j.w_player_h">選手</span></h3>
         <p data-i18n="j.w_player">18〜40歳で、サッカー経験のある方。ブランクがあっても大歓迎です（完全な未経験者の募集はしていません）。</p>
         <a href="contact.html?type=trial#training" class="join-sub"><i class="fas fa-arrow-right"></i> <span data-i18n="j.w_player_cta">体験を申し込む</span></a>
@@ -865,7 +867,7 @@
     <a href="faq.html#cat-fees"><i class="fas fa-chevron-right" aria-hidden="true"></i><span data-i18n="j.q4">費用やユニフォームについて詳しく知りたい</span></a>
   </section>
 
-  <div class="join-band">
+  <div class="join-band" data-recruiting-hide>
     <h2 data-i18n="j.band_h">まずは体験参加から</h2>
     <p data-i18n="j.band_d">体験日を選んで、フォームから申し込むだけです。</p>
     <a href="contact.html?type=trial#training" class="join-cta"><i class="fas fa-paper-plane"></i> <span data-i18n="j.cta">体験日を選んで申し込む</span></a>
@@ -897,7 +899,7 @@ YC.register({
     'j.where_fallback': '横浜市内のグラウンド（日程ごとにご案内します）',
     'j.where_note': '練習の場所は日程によって変わることがあります。試合は横浜市内・神奈川県内の各会場で行います。',
     'j.where_map': '地図',
-    'j.intro': '横浜で、本気でサッカーを楽しみたい経験者を募集しています。まずは体験参加から。',
+    'j.intro': '横浜で、本気でサッカーを楽しみたい経験者を募集しています。まずは体験参加から。', 'j.intro_closed': '現在、選手の新規募集はお休みしています。クラブの活動や費用などのご案内です。',
     'j.f_who_h': '対象',
     'j.f_who': '18〜40歳のサッカー経験者（ブランクがあっても歓迎）',
     'j.f_when_h': '活動',
@@ -975,7 +977,7 @@ YC.register({
     'j.where_fallback': 'Campi di Yokohama (indicati per ogni data)',
     'j.where_note': 'Il campo può cambiare a seconda della data. Le partite si giocano in vari campi di Yokohama e di Kanagawa.',
     'j.where_map': 'Mappa',
-    'j.intro': 'Cerchiamo giocatori con esperienza che vogliono fare calcio sul serio a Yokohama. Si comincia con una prova.',
+    'j.intro': 'Cerchiamo giocatori con esperienza che vogliono fare calcio sul serio a Yokohama. Si comincia con una prova.', 'j.intro_closed': 'Al momento non cerchiamo nuovi giocatori. Qui trovi le informazioni su attività e costi del club.',
     'j.f_who_h': 'Per chi',
     'j.f_who': '18–40 anni, con esperienza di calcio (anche dopo una pausa)',
     'j.f_when_h': 'Quando e dove',
@@ -1053,7 +1055,7 @@ YC.register({
     'j.where_fallback': 'Pitches in Yokohama (announced for each date)',
     'j.where_note': 'The pitch can change depending on the date. Matches are played at various venues in Yokohama and Kanagawa.',
     'j.where_map': 'Map',
-    'j.intro': 'We are looking for experienced players who want to play football seriously in Yokohama. Start with a trial session.',
+    'j.intro': 'We are looking for experienced players who want to play football seriously in Yokohama. Start with a trial session.', 'j.intro_closed': 'We are not currently recruiting new players. Here is information about the club, its activities and costs.',
     'j.f_who_h': 'Who',
     'j.f_who': 'Ages 18–40 with football experience (a break from the game is fine)',
     'j.f_when_h': 'When & where',
