@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ギャラリー | Yokohama Calcio</title>
+<meta name="description" content="Yokohama Calcioの試合・トレーニング写真ギャラリー。横浜の社会人サッカーチームの活動をご覧ください。">
+<link rel="canonical" href="https://yokohamacalcio.com/gallery.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ギャラリー | Yokohama Calcio">
+<meta property="og:description" content="Yokohama Calcioの試合・トレーニング写真ギャラリー。">
+<meta property="og:url" content="https://yokohamacalcio.com/gallery.html">
+<meta property="og:image" content="https://yokohamacalcio.com/immagini/gallery/foto1.jpeg">
+<link rel="icon" href="./immagini/logo.png?v=2" type="image/png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261228g">
+<link rel="stylesheet" href="site-extras.css?v=20261228g">
+<link rel="stylesheet" href="gallery.css?v=20261228g">
+<script src="js/common.js?v=20261228g"></script>
+</head><body>
+<script>YC.mountHeader('gallery')</script>
+<section class="page-hero"><div class="container">
+<h1><i class="fas fa-images"></i> <span data-i18n="g.title">ギャラリー</span></h1>
+<p data-i18n="g.intro">試合とトレーニングの写真を、アルバムごとにご紹介します。</p>
+</div></section>
+<main class="section" style="padding-top:0"><div class="container">
+<div class="album-filters" id="albumFilters" role="tablist" aria-label="Gallery filters"></div>
+<section class="album-grid" id="albumGrid" aria-live="polite"></section>
+<p class="small-note" id="galleryEmpty" hidden data-i18n="g.empty">公開中のアルバムはまだありません。</p>
+</div></main>
+<div class="gallery-lightbox" id="galleryLightbox" hidden role="dialog" aria-modal="true" aria-label="Gallery">
+  <button type="button" class="gallery-lightbox-close" id="galleryClose" aria-label="Close">×</button>
+  <button type="button" class="gallery-lightbox-nav prev" id="galleryPrev" aria-label="Previous">‹</button>
+  <figure><img id="galleryLightboxImg" alt=""><figcaption id="galleryCaption"></figcaption></figure>
+  <button type="button" class="gallery-lightbox-nav next" id="galleryNext" aria-label="Next">›</button>
+</div>
+<script>YC.mountFooter()</script>
+<script>
+YC.register({
+ja:{'g.title':'ギャラリー','g.intro':'試合とトレーニングの写真を、アルバムごとにご紹介します。','g.all':'すべて','g.match':'試合','g.training':'トレーニング','g.team':'チーム','g.photos':'枚','g.empty':'公開中のアルバムはまだありません。','g.open':'アルバムを開く'},
+it:{'g.title':'Galleria','g.intro':'Foto di partite e allenamenti, organizzate per album.','g.all':'Tutti','g.match':'Partite','g.training':'Allenamenti','g.team':'Squadra','g.photos':'foto','g.empty':'Nessun album pubblicato per ora.','g.open':'Apri album'},
+en:{'g.title':'Gallery','g.intro':'Match and training photos, organised by album.','g.all':'All','g.match':'Matches','g.training':'Training','g.team':'Team','g.photos':'photos','g.empty':'No published albums yet.','g.open':'Open album'}
+});
+YC.boot({title:{ja:'ギャラリー | Yokohama Calcio',it:'Galleria | Yokohama Calcio',en:'Gallery | Yokohama Calcio'}});
+const esc=s=>YC.escapeHtml?YC.escapeHtml(s):String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const competitionLabel=v=>({'神奈川県リーグ3部':{ja:'神奈川県リーグ3部',it:'Lega Prefetturale Kanagawa Div. 3',en:'Kanagawa Prefectural League Div. 3'},'横浜市リーグ3部':{ja:'横浜市リーグ3部',it:'Lega Città di Yokohama Div. 3',en:'Yokohama City League Div. 3'},'横浜市民大会':{ja:'横浜市民大会',it:'Torneo Cittadino di Yokohama',en:'Yokohama Citizens Tournament'},'練習試合':{ja:'練習試合',it:'Amichevole',en:'Friendly match'},'トレーニング':{ja:'トレーニング',it:'Allenamento',en:'Training'}}[v]||{})[YC.lang()]||v;
+const localized=(v,fallback='')=>v&&typeof v==='object'?(v[YC.lang()]||v.ja||v.it||v.en||fallback):(v||fallback);
+let albums=[],filter='all',currentPhotos=[],currentIndex=0,currentTitle='';
+function coverOf(a){return (a.photos||[]).find(p=>p.id===a.cover_photo_id)||(a.photos||[])[0]||{};}
+function renderGallery(){
+ const cats=[['all','g.all'],['match','g.match'],['training','g.training'],['team','g.team']];
+ document.getElementById('albumFilters').innerHTML=cats.map(([k,label])=>`<button type="button" class="${filter===k?'active':''}" data-filter="${k}" role="tab" aria-selected="${filter===k}">${esc(YC.t(label))}</button>`).join('');
+ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderGallery();});
+ const visible=albums.filter(a=>filter==='all'||a.category===filter);
+ document.getElementById('galleryEmpty').hidden=visible.length>0;
+ document.getElementById('albumGrid').innerHTML=visible.map(a=>{
+  const cover=coverOf(a),title=localized(a.title,a.id),meta=[a.date,competitionLabel(a.competition),a.opponent].filter(Boolean).join(' · ');
+  const tags=[...(a.tags||[]),...(a.player_tags||[])];
+  return `<article class="album-card"><button type="button" class="album-open" data-album="${esc(a.id)}" aria-label="${esc(YC.t('g.open'))}: ${esc(title)}"><span class="album-cover"><img src="${esc(cover.thumb||cover.src||'')}" alt="${esc(localized(cover.alt,title))}" loading="lazy" decoding="async"><span class="album-count"><i class="fas fa-images"></i> ${(a.photos||[]).length} ${esc(YC.t('g.photos'))}</span></span><span class="album-body"><span class="album-meta">${esc(meta||YC.t('g.'+a.category))}</span><h2>${esc(title)}</h2><span class="tag-row">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</span></span></button></article>`;
+ }).join('');
+ document.querySelectorAll('[data-album]').forEach(b=>b.onclick=()=>openAlbum(b.dataset.album));
+}
+function showPhoto(){
+ const p=currentPhotos[currentIndex]; if(!p)return;
+ document.getElementById('galleryLightboxImg').src=p.src;
+ document.getElementById('galleryLightboxImg').alt=localized(p.alt,currentTitle);
+ document.getElementById('galleryCaption').textContent=`${currentTitle} · ${currentIndex+1} / ${currentPhotos.length}`;
+}
+function openAlbum(id){
+ const a=albums.find(x=>x.id===id); if(!a||!(a.photos||[]).length)return;
+ currentPhotos=a.photos;currentTitle=localized(a.title,a.id);
+ const coverIndex=currentPhotos.findIndex(p=>p.id===a.cover_photo_id);currentIndex=coverIndex>=0?coverIndex:0;
+ document.getElementById('galleryLightbox').hidden=false;document.body.style.overflow='hidden';showPhoto();
+ document.getElementById('galleryClose').focus();
+}
+function closeAlbum(){document.getElementById('galleryLightbox').hidden=true;document.body.style.overflow='';}
+document.getElementById('galleryClose').onclick=closeAlbum;
+document.getElementById('galleryPrev').onclick=()=>{currentIndex=(currentIndex-1+currentPhotos.length)%currentPhotos.length;showPhoto();};
+document.getElementById('galleryNext').onclick=()=>{currentIndex=(currentIndex+1)%currentPhotos.length;showPhoto();};
+document.getElementById('galleryLightbox').addEventListener('click',e=>{if(e.target.id==='galleryLightbox')closeAlbum();});
+document.addEventListener('keydown',e=>{
+ if(document.getElementById('galleryLightbox').hidden)return;
+ if(e.key==='Escape')closeAlbum();
+ if(e.key==='ArrowLeft')document.getElementById('galleryPrev').click();
+ if(e.key==='ArrowRight')document.getElementById('galleryNext').click();
+});
+fetch('gallery.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(data=>{
+ albums=((data&&data.albums)||[]).filter(a=>a.status==='published'&&a.consent_verified===true&&(a.photos||[]).length)
+   .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ renderGallery();
+}).catch(()=>{albums=[];renderGallery();});
+document.addEventListener('yc:langchange',renderGallery);
+</script>
+</body></html>

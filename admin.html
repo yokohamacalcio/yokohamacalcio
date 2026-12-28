@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none';">
 <title>Yokohama Calcio | Admin Panel</title>
 <link rel="icon" href="./immagini/logo.png?v=2" type="image/png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -72,6 +72,7 @@
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-competitions" role="tab" aria-selected="false"><i class="fas fa-trophy"></i> <span data-i18n="tCompetitions"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-news" role="tab" aria-selected="false"><i class="fas fa-newspaper"></i> <span data-i18n="tNews"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-trainings" role="tab" aria-selected="false"><i class="fas fa-running"></i> <span data-i18n="tTrainings"></span></button>
+    <button class="tab-btn" data-action="switch-tab" data-tab="tab-gallery" role="tab" aria-selected="false"><i class="fas fa-images"></i> <span data-i18n="tGallery"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-line" role="tab" aria-selected="false"><i class="fab fa-line"></i> <span data-i18n="tLine"></span></button>
     <button class="tab-btn" data-action="switch-tab" data-tab="tab-json" role="tab" aria-selected="false"><i class="fas fa-screwdriver-wrench"></i> <span data-i18n="tJson"></span></button>
   </div>
@@ -194,6 +195,8 @@
   <div id="tab-news" class="tab-content hidden" role="tabpanel"></div>
   <div id="tab-trainings" class="tab-content hidden" role="tabpanel"></div>
 
+  <div id="tab-gallery" class="tab-content hidden" role="tabpanel"></div>
+
   <!-- 8. LINE -->
   <div id="tab-line" class="tab-content hidden" role="tabpanel">
     <div class="section-box">
@@ -232,7 +235,7 @@
       <p class="muted" data-i18n="jsonWarn"></p>
       <div class="row">
         <div class="form-group"><label for="jsonFile" data-i18n="jsonFile"></label>
-          <select id="jsonFile" class="form-control"><option value="matches">matches.json</option><option value="players">players.json (YC Hub / read-only fallback)</option><option value="opponents">opponents.json</option><option value="locations">locations.json</option><option value="competitions">competitions.json</option><option value="news">news.json</option><option value="trainings">trainings.json (YC Hub / read-only fallback)</option><option value="standings">standings.json</option><option value="stats">stats.json (YC Hub / read-only fallback)</option></select></div>
+          <select id="jsonFile" class="form-control"><option value="matches">matches.json</option><option value="players">players.json (YC Hub / read-only fallback)</option><option value="opponents">opponents.json</option><option value="locations">locations.json</option><option value="competitions">competitions.json</option><option value="news">news.json</option><option value="trainings">trainings.json (YC Hub / read-only fallback)</option><option value="standings">standings.json</option><option value="stats">stats.json (YC Hub / read-only fallback)</option><option value="gallery">gallery.json</option></select></div>
       </div>
       <div class="btn-row" style="margin:0 0 10px"><button type="button" class="btn-reset" data-action="json-load"><i class="fas fa-folder-open"></i> <span data-i18n="jsonLoad"></span></button><button type="button" class="btn-reset" data-action="json-validate"><i class="fas fa-check"></i> <span data-i18n="jsonValidate"></span></button><span id="jsonMsg" style="font-weight:700;align-self:center"></span></div>
       <textarea id="jsonArea" class="form-control" rows="18" spellcheck="false"></textarea>
@@ -253,5 +256,6 @@
 <script src="js/admin-triangular.js"></script>
 <script src="js/admin-stats.js"></script>
 <script src="js/admin-matches.js"></script>
+<script src="js/admin-gallery.js"></script>
 </body>
 </html>
