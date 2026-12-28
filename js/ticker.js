@@ -21,11 +21,12 @@
     match:  { ja: '試合情報', it: 'Partite', en: 'Matches' },
     info:   { ja: 'お知らせ', it: 'Avviso', en: 'Notice' },
     next:   { ja: '次戦', it: 'Prossima', en: 'Next' },
+    event:  { ja: '次回イベント', it: 'Prossimo evento', en: 'Next event' },
     result: { ja: '結果', it: 'Risultato', en: 'Result' }
   };
   const TAG_CLASS = { trial: 'badge-trial', match: 'badge-notice', next: 'badge-notice' };
 
-  let news = [], matches = [], opponents = {};
+  let news = [], matches = [], trainings = [], opponents = {};
 
   function oppName(m, lang) {
     const o = opponents[m.opponent_id];
@@ -71,6 +72,17 @@
         date: next.date, type: 'next', link: 'matches.html#' + next.id,
         text: `${md(next.date)}${next.time ? ' ' + next.time : ''} · vs ${oppName(next, lang)}`
       });
+    }
+
+    // 2b) prossimo allenamento/evento se non c'e' una prossima partita
+    if (!items.some(i => i.type === 'next')) {
+      const tr = trainings.filter(x => x && x.date >= today && x.status !== 'cancelled' && !x._cancelled)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+      if (tr) {
+        const venue = typeof tr.venue === 'object' ? (tr.venue[lang] || tr.venue.ja || '') : (tr.venue || tr.location || '');
+        items.push({ date: tr.date, type: 'event', link: 'join.html',
+          text: `${md(tr.date)}${tr.time ? ' ' + tr.time : ''}${venue ? ' · ' + venue : ''}` });
+      }
     }
 
     // 3) ultimo risultato (automatico)
@@ -137,7 +149,7 @@
   }
 
   const matchData = YC.data && typeof YC.data.load === 'function'
-    ? YC.data.load(['matches', 'opponents'])
+    ? YC.data.load(['matches', 'opponents', 'trainings'])
     : Promise.all([YC.fetchJson('matches.json', []), YC.fetchJson('opponents.json', {})])
         .then(([m, o]) => ({ matches: m, opponents: o }));
   Promise.all([
@@ -146,6 +158,7 @@
   ]).then(([n, d]) => {
     news = Array.isArray(n) ? n : [];
     matches = Array.isArray(d && d.matches) ? d.matches : [];
+    trainings = Array.isArray(d && d.trainings) ? d.trainings : [];
     opponents = d && d.opponents && typeof d.opponents === 'object' ? d.opponents : {};
     render();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);

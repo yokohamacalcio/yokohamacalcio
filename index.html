@@ -1522,6 +1522,14 @@
   line-height: 1.6;
 }
 
+/* --- Home live data preview: same cards/buttons, no redesign --- */
+#results .next-event-title { text-align:center; font-size:1.35rem; margin:18px 0 6px; color:#fff; }
+#results .next-event-sub { text-align:center; margin:0 0 14px; line-height:1.6; }
+#gallery .home-album-meta { text-align:center; margin:18px auto 0; max-width:680px; line-height:1.6; }
+#gallery .home-album-meta strong { display:block; font-size:1.05rem; color:var(--dark-navy,#003c82); }
+#sponsors .partner-cta-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:16px; }
+#sponsors .partner-cta-actions .google-form-btn { margin:0; }
+
 /* --- Responsive --- */
 @media (max-width: 900px) {
   #about .about-grid {
@@ -1583,6 +1591,7 @@
     width: 100%;
     max-width: 300px;
   }
+  #heroSection .hero-btn-primary { order:-1; }
   #results .match-past-box,
   #results .next-match-hero {
     padding: 16px 14px;
@@ -1711,13 +1720,15 @@
 <section class="section gallery-section" id="gallery">
   <div class="container">
     <h2 class="section-title"><i class="fas fa-camera"></i> <span data-i18n="i.gal_title">フォトギャラリー</span></h2>
-    <div class="gallery-compact-grid">
+    <div class="gallery-compact-grid" id="homeGalleryGrid">
       <div class="gallery-compact-item item-featured" data-src="./immagini/gallery/foto1.jpeg"><img src="./immagini/gallery/foto1.jpeg" alt="横浜で活動する社会人サッカーチーム Yokohama Calcioの集合写真" width="1477" height="1108" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
       <div class="gallery-compact-item" data-src="./immagini/gallery/foto2.jpeg"><img src="./immagini/gallery/foto2.jpeg" alt="Yokohama Calcioの選手たちが横浜のグラウンドでプレーする様子" width="1477" height="1108" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
       <div class="gallery-compact-item" data-src="./immagini/gallery/foto3.jpeg"><img src="./immagini/gallery/foto3.jpeg" alt="Yokohama Calcioの試合中のプレー" width="1477" height="1108" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
       <div class="gallery-compact-item" data-src="./immagini/gallery/foto4.jpeg"><img src="./immagini/gallery/foto4.jpeg" alt="Yokohama Calcioのチームメイトとの試合風景" width="1397" height="1172" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
       <div class="gallery-compact-item" data-src="./immagini/gallery/foto5.jpeg"><img src="./immagini/gallery/foto5.jpeg" alt="横浜の社会人サッカー Yokohama Calcioの選手たち" width="1477" height="1108" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>
     </div>
+    <p class="home-album-meta" id="homeAlbumMeta" hidden></p>
+    <div class="section-actions"><a href="gallery.html" class="google-form-btn btn-w-sm"><i class="fas fa-images"></i> <span data-i18n="i.gal_all">ギャラリーを見る</span></a></div>
   </div>
 </section>
 <div class="lightbox-modal" id="lightboxModal" aria-hidden="true">
@@ -1785,7 +1796,10 @@
 
       <div class="partner-cta-box">
         <p data-i18n="i.sp_cta_text">Yokohama Calcioをサポートしませんか？企業・飲食店のパートナーを募集しています。</p>
-        <a href="contact.html?type=sponsor" class="google-form-btn btn-w-md"><i class="fas fa-paper-plane"></i> <span data-i18n="i.sp_btn">パートナーについてお問い合わせ</span></a>
+        <div class="partner-cta-actions">
+          <a href="sponsors.html" class="google-form-btn btn-navy btn-w-md"><i class="fas fa-handshake"></i> <span data-i18n="i.sp_page">パートナーページを見る</span></a>
+          <a href="contact.html?type=sponsor" class="google-form-btn btn-w-md"><i class="fas fa-paper-plane"></i> <span data-i18n="i.sp_btn">パートナーについてお問い合わせ</span></a>
+        </div>
       </div>
     </div>
   </div>
@@ -1802,10 +1816,10 @@ YC.register({
     'i.btn_join': '体験参加はこちら', 'i.join_title': '体験参加の流れ', 'i.join_more': '費用・持ち物・次の体験日など、詳しくはこちら', 'i.s1_h': '日程を選ぶ', 'i.s1_d': '練習カレンダーから希望日を1〜3つ選び、フォームから申し込みます。', 'i.s2_h': '3回体験する', 'i.s2_d': '入部前に3回の体験参加をお願いしています（1回500円）。ブランクがあっても大歓迎です。', 'i.s3_h': 'チームの一員に', 'i.s3_d': '月会費2,000円。月2回以上の参加が目安です。18〜40歳の経験者が対象です。',
     'i.rec_title': '新メンバー募集中！(18〜40歳経験者)', 'i.rec_desc': '組織的なイタリアンフットボールを体感しませんか？真剣に勝利を目指しながら、共に進化できる仲間を探しています。体験参加をお待ちしています！', 'i.rec_btn': '体験参加を申し込む',
     'i.res_title': '試合結果・日程', 'i.res_all': '全試合日程・詳細はこちら', 'i.last': '前節結果', 'i.next': '次戦', 'i.live': 'LIVE', 'i.detail': '詳細', 'i.no_next': '現在、次の試合日程を調整中です。対戦相手も募集しています！', 'i.req_friendly': '練習試合を申し込む', 'i.cd_title': 'キックオフまで', 'i.cd_d': '日', 'i.cd_h': '時間', 'i.cd_m': '分', 'i.cd_s': '秒', 'i.cal_add': 'カレンダーに追加', 'i.surface': 'ピッチ', 'i.win': '勝', 'i.draw': '分', 'i.loss': '負',
-    'i.gal_title': 'フォトギャラリー', 'i.shop_title': '公式オンラインショップ', 'i.shop_card': 'Yokohama Calcio オフィシャルグッズ', 'i.shop_desc': 'Tシャツ、キャップ、キーホルダー、マフラータオルなどのオリジナルグッズを取り揃えています。売上収益はチームの活動費として大切に活用させていただきます。', 'i.shop_btn': '公式ショップを見る',
+    'i.gal_title': 'フォトギャラリー', 'i.gal_all': 'ギャラリーを見る', 'i.gal_latest': '最新アルバム', 'i.photos': '枚', 'i.next_event': '次回イベント', 'i.training': 'チームトレーニング', 'i.meet': '集合', 'i.event_cta': '体験参加はこちら', 'i.pause_title': '次回日程を調整中です', 'i.pause_text': '再開日が決まり次第、このページでお知らせします。練習試合の対戦相手も募集しています。', 'i.shop_title': '公式オンラインショップ', 'i.shop_card': 'Yokohama Calcio オフィシャルグッズ', 'i.shop_desc': 'Tシャツ、キャップ、キーホルダー、マフラータオルなどのオリジナルグッズを取り揃えています。売上収益はチームの活動費として大切に活用させていただきます。', 'i.shop_btn': '公式ショップを見る',
     'i.sp_title': 'パートナー＆スポンサー',
     'i.sp_tier_official': 'オフィシャルパートナー', 'i.sp_official': 'オフィシャルパートナー', 'i.sp_carcar_desc': '横浜のタイヤ交換・持ち込みタイヤ専門店。タイヤの直送にも対応。', 'i.sp_visit': '公式サイトを見る',
-    'i.sp_cta_text': 'Yokohama Calcioをサポートしませんか？企業・飲食店のパートナーを募集しています。', 'i.sp_btn': 'パートナーについてお問い合わせ',
+    'i.sp_cta_text': 'Yokohama Calcioをサポートしませんか？企業・飲食店のパートナーを募集しています。', 'i.sp_page': 'パートナーページを見る', 'i.sp_btn': 'パートナーについてお問い合わせ',
     'i.ct_title': 'お問い合わせ', 'i.ct_sub': '各種お申し込み・お問い合わせ', 'i.ct_card': 'お気軽にご連絡ください', 'i.r1_h': '体験練習・入部希望', 'i.r1_d': '18歳〜40歳の経験者対象・ブランク可', 'i.r2_h': '練習試合・対戦のお申し込み', 'i.r2_d': '親善試合・グラウンド手配', 'i.r3_h': 'パートナー・協賛のご相談', 'i.r3_d': 'チーム支援・パートナーシップ', 'i.r4_h': 'その他チームに関するご質問', 'i.ct_btn': 'お問い合わせフォームを開く' },
   it: { 'i.hero_title': 'La passione italiana nel cuore di Yokohama', 'i.hero_sub': 'Squadra amatoriale a Yokohama｜Cerchiamo giocatori e avversari per amichevoli', 'i.hero_sub_closed': 'Squadra amatoriale a Yokohama｜Cerchiamo avversari per amichevoli', 'i.btn_about': 'Chi Siamo', 'i.btn_trial': 'Prenota una prova', 'i.ticker': 'NEWS',
     'i.about_title': 'Cos\'è lo Yokohama Calcio', 'i.about_sub': 'Da Yokohama, una squadra dilettantistica in perfetto stile italiano',
@@ -1815,10 +1829,10 @@ YC.register({
     'i.btn_join': 'Prova con noi', 'i.join_title': 'Come provare con noi', 'i.join_more': 'Costi, cosa portare, prossime prove: tutti i dettagli', 'i.s1_h': 'Scegli la data', 'i.s1_d': 'Dal calendario degli allenamenti scegli da 1 a 3 date e invia la richiesta dal modulo.', 'i.s2_h': 'Fai 3 prove', 'i.s2_d': 'Prima dell\'iscrizione servono 3 prove (500 yen a prova). Anche dopo una pausa dal calcio.', 'i.s3_h': 'Entra in squadra', 'i.s3_d': 'Quota mensile 2.000 yen, almeno 2 presenze al mese. Età 18–40 anni con esperienza.',
     'i.rec_title': 'Cercasi Nuovi Giocatori! (18–40 anni con esperienza)', 'i.rec_desc': 'Vuoi provare l\'organizzazione del calcio tattico italiano a Yokohama? Cerchiamo compagni con cui crescere puntando seriamente al risultato. Ti aspettiamo per una prova!', 'i.rec_btn': 'Prenota una prova',
     'i.res_title': 'Calendario e Risultati', 'i.res_all': 'Vedi tutte le partite', 'i.last': 'Ultimo Match', 'i.next': 'Prossimo Match', 'i.live': 'IN DIRETTA', 'i.detail': 'Dettagli', 'i.no_next': 'Stiamo programmando le prossime partite. Cerchi una squadra per un\'amichevole?', 'i.req_friendly': 'Organizza un\'amichevole', 'i.cd_title': 'Calcio d\'inizio tra', 'i.cd_d': 'gg', 'i.cd_h': 'ore', 'i.cd_m': 'min', 'i.cd_s': 'sec', 'i.cal_add': 'Aggiungi al Calendario', 'i.surface': 'Superficie', 'i.win': 'V', 'i.draw': 'N', 'i.loss': 'P',
-    'i.gal_title': 'Galleria Fotografica', 'i.shop_title': 'Online Shop Ufficiale', 'i.shop_card': 'Merchandising Ufficiale Yokohama Calcio', 'i.shop_desc': 'Scopri t-shirt, cappellini, portachiavi e sciarpe per tifare la squadra. Il ricavato sostiene le attività del club.', 'i.shop_btn': 'Visita lo Store Ufficiale',
+    'i.gal_title': 'Galleria Fotografica', 'i.gal_all': 'Vedi la galleria', 'i.gal_latest': 'Ultimo album', 'i.photos': 'foto', 'i.next_event': 'Prossimo evento', 'i.training': 'Allenamento di squadra', 'i.meet': 'Ritrovo', 'i.event_cta': 'Prova con noi', 'i.pause_title': 'Prossima attività in definizione', 'i.pause_text': 'Annunceremo qui la ripresa appena sarà decisa. Cerchiamo anche avversari per amichevoli.', 'i.shop_title': 'Online Shop Ufficiale', 'i.shop_card': 'Merchandising Ufficiale Yokohama Calcio', 'i.shop_desc': 'Scopri t-shirt, cappellini, portachiavi e sciarpe per tifare la squadra. Il ricavato sostiene le attività del club.', 'i.shop_btn': 'Visita lo Store Ufficiale',
     'i.sp_title': 'Partner & Sponsor',
     'i.sp_tier_official': 'Official Partner', 'i.sp_official': 'Official Partner', 'i.sp_carcar_desc': 'Specialisti nel cambio e nel montaggio di pneumatici a Yokohama, anche con spedizione diretta.', 'i.sp_visit': 'Visita il sito',
-    'i.sp_cta_text': 'Vuoi sostenere lo Yokohama Calcio? Cerchiamo aziende e locali partner.', 'i.sp_btn': 'Scrivici per una partnership',
+    'i.sp_cta_text': 'Vuoi sostenere lo Yokohama Calcio? Cerchiamo aziende e locali partner.', 'i.sp_page': 'Vedi pagina partner', 'i.sp_btn': 'Scrivici per una partnership',
     'i.ct_title': 'Contatti', 'i.ct_sub': 'Invia una richiesta o un messaggio', 'i.ct_card': 'Non esitare a contattarci', 'i.r1_h': 'Prove & Nuovi Giocatori', 'i.r1_d': 'Dai 18 ai 40 anni con esperienza', 'i.r2_h': 'Richiesta Partita Amichevole', 'i.r2_d': 'Organizzazione sfide e campi', 'i.r3_h': 'Partnership & Collaborazioni', 'i.r3_d': 'Sostieni il club', 'i.r4_h': 'Altre domande sul club', 'i.ct_btn': 'Apri Modulo Contatti' },
   en: { 'i.hero_title': 'Italian Football Passion in Yokohama', 'i.hero_sub': 'Amateur football team in Yokohama｜Players and friendly opponents wanted', 'i.hero_sub_closed': 'Amateur football team in Yokohama｜Friendly opponents wanted', 'i.btn_about': 'About Club', 'i.btn_trial': 'Book a trial', 'i.ticker': 'NEWS',
     'i.about_title': 'About Yokohama Calcio', 'i.about_sub': 'Italian-style Amateur Football Club in Yokohama',
@@ -1828,10 +1842,10 @@ YC.register({
     'i.btn_join': 'Try a session with us', 'i.join_title': 'How to try us out', 'i.join_more': 'Costs, what to bring, next trial dates: all the details', 'i.s1_h': 'Pick a date', 'i.s1_d': 'Choose 1 to 3 dates from the training calendar and send your request through the form.', 'i.s2_h': 'Do 3 trials', 'i.s2_d': '3 trial sessions are required before joining (500 yen each). A break from the game is fine.', 'i.s3_h': 'Join the squad', 'i.s3_d': 'Monthly fee 2,000 yen, at least 2 sessions a month. Ages 18–40 with experience.',
     'i.rec_title': 'Recruiting New Players! (18–40 yrs experienced)', 'i.rec_desc': 'Want to experience tactical Italian football in Yokohama? We are looking for teammates to grow with while aiming seriously for results. Come and try!', 'i.rec_btn': 'Book a trial',
     'i.res_title': 'Matches & Results', 'i.res_all': 'View All Matches', 'i.last': 'Last Match', 'i.next': 'Next Match', 'i.live': 'LIVE', 'i.detail': 'Details', 'i.no_next': 'Next match date is being scheduled. Looking for a friendly match?', 'i.req_friendly': 'Request Friendly Match', 'i.cd_title': 'Countdown to Kick-off', 'i.cd_d': 'd', 'i.cd_h': 'h', 'i.cd_m': 'm', 'i.cd_s': 's', 'i.cal_add': 'Add to Calendar', 'i.surface': 'Pitch', 'i.win': 'W', 'i.draw': 'D', 'i.loss': 'L',
-    'i.gal_title': 'Photo Gallery', 'i.shop_title': 'Official Online Shop', 'i.shop_card': 'Yokohama Calcio Official Merchandise', 'i.shop_desc': 'Discover t-shirts, caps, keychains, and scarves to support the team. Proceeds fund the club\'s activities.', 'i.shop_btn': 'Visit Official Store',
+    'i.gal_title': 'Photo Gallery', 'i.gal_all': 'View gallery', 'i.gal_latest': 'Latest album', 'i.photos': 'photos', 'i.next_event': 'Next event', 'i.training': 'Team training', 'i.meet': 'Meet', 'i.event_cta': 'Try a session with us', 'i.pause_title': 'Next activity to be announced', 'i.pause_text': 'We will announce the restart here once decided. Friendly opponents are also welcome.', 'i.shop_title': 'Official Online Shop', 'i.shop_card': 'Yokohama Calcio Official Merchandise', 'i.shop_desc': 'Discover t-shirts, caps, keychains, and scarves to support the team. Proceeds fund the club\'s activities.', 'i.shop_btn': 'Visit Official Store',
     'i.sp_title': 'Partners & Sponsors',
     'i.sp_tier_official': 'Official Partner', 'i.sp_official': 'Official Partner', 'i.sp_carcar_desc': 'Tire change and installation specialists in Yokohama, with direct tire delivery.', 'i.sp_visit': 'Visit website',
-    'i.sp_cta_text': 'Want to support Yokohama Calcio? We are looking for business and restaurant partners.', 'i.sp_btn': 'Get in touch about a partnership',
+    'i.sp_cta_text': 'Want to support Yokohama Calcio? We are looking for business and restaurant partners.', 'i.sp_page': 'View partners page', 'i.sp_btn': 'Get in touch about a partnership',
     'i.ct_title': 'Contact Us', 'i.ct_sub': 'Inquiries & Applications', 'i.ct_card': 'Feel free to reach out', 'i.r1_h': 'Join / Trial Training', 'i.r1_d': 'Experienced players aged 18–40', 'i.r2_h': 'Friendly Match Requests', 'i.r2_d': 'Match scheduling & pitch setup', 'i.r3_h': 'Partnership & Sponsorship', 'i.r3_d': 'Support the club', 'i.r4_h': 'General Questions', 'i.ct_btn': 'Open Contact Form' }
 });
 YC.boot({ title: {
@@ -2113,11 +2127,40 @@ function nextHtml(m) {
     <a href="matches.html#${esc(m.id || '')}" class="btn-match-detail-hero">${t('i.detail')} <i class="fas fa-chevron-right"></i></a></div></article>`;
 }
 
+function nextTraining() {
+  const today = YC.todayJST();
+  return (D.trainings || [])
+    .filter(tr => tr && tr.date >= today && tr.status !== 'cancelled' && !tr._cancelled)
+    .sort((a, b) => String(a.date + (a.time || '')).localeCompare(String(b.date + (b.time || ''))))[0];
+}
+
+function localized(value, lang) {
+  if (!value) return '';
+  if (typeof value === 'object') return value[lang] || value.ja || value.en || value.it || '';
+  return String(value);
+}
+
+function nextEventHtml(tr) {
+  const lang = YC.lang(), d = YC.data;
+  const loc = d.locInfo(tr.location_id, tr.venue || tr.locationI18n || tr.location, lang, D.locations, tr.url || tr.mapUrl);
+  const title = localized(tr.titleI18n, lang) || (localized(tr.title, lang) === 'チームトレーニング' ? t('i.training') : localized(tr.title, lang)) || t('i.training');
+  const meet = tr.meet_time || tr.meetTime;
+  const bar = (tr.time ? `<div class="match-info-item"><i class="far fa-clock icon-accent"></i><span>${esc(tr.time)}</span></div>` : '')
+    + (meet ? `<div class="match-info-item"><i class="fas fa-users icon-accent"></i><span>${t('i.meet')} ${esc(meet)}</span></div>` : '')
+    + (loc.name && loc.name !== '-' ? venueLine(loc, true) : '');
+  return `<article class="next-match-hero mc next" id="nextEventBox"><div>
+    <div class="mc-head"><div class="match-badge-group"><span class="mc-badge badge-next">${t('i.next_event')}</span><span class="mc-badge badge-friendly">${t('i.training')}</span></div><span class="mc-date">${esc(d.fmtDate(tr.date, lang))}</span></div>
+    <h3 class="next-event-title"><i class="fas fa-futbol"></i> ${esc(title)}</h3>
+    <p class="next-event-sub">${esc(d.fmtDate(tr.date, lang))}${tr.time ? ' · ' + esc(tr.time) : ''}</p>
+    ${bar ? `<div class="match-info-hero-bar">${bar}</div>` : ''}
+    </div><div class="mc-center-foot"><a href="contact.html?type=trial#training" class="btn-match-detail-hero" data-recruiting-hide>${t('i.event_cta')} <i class="fas fa-chevron-right"></i></a></div></article>`;
+}
+
 function noNextHtml() {
   return `<div class="next-match-hero no-match-card">
     <div class="no-match-box">
       <div class="no-match-icon"><i class="fas fa-handshake-angle"></i></div>
-      <p class="no-match-text" data-i18n="i.no_next">${t('i.no_next')}</p>
+      <p class="no-match-text"><strong>${t('i.pause_title')}</strong><br>${t('i.pause_text')}</p>
       <a href="contact.html?type=match" class="btn-match-detail-hero btn-no-match">
         <i class="fas fa-paper-plane"></i>
         <span data-i18n="i.req_friendly">${t('i.req_friendly')}</span>
@@ -2143,9 +2186,12 @@ function startCountdown(m) {
 function renderMatches() {
   const track = document.getElementById('matchTrack'); if (!track || !D) return;
   clearInterval(countdownTimer);
-  const last = lastMatch(), next = nextMatch();
-  track.innerHTML = (last ? lastHtml(last) : '') + (next ? nextHtml(next) : noNextHtml());
-  if (next) startCountdown(next);
+  const last = lastMatch(), next = nextMatch(), training = nextTraining();
+  const upcoming = next && training
+    ? (String(next.date) <= String(training.date) ? nextHtml(next) : nextEventHtml(training))
+    : next ? nextHtml(next) : training ? nextEventHtml(training) : noNextHtml();
+  track.innerHTML = (last ? lastHtml(last) : '') + upcoming;
+  if (next && (!training || String(next.date) <= String(training.date))) startCountdown(next);
 }
 
 function calData() {
@@ -2230,20 +2276,48 @@ document.addEventListener('click', e => {
 })();
 
 (function () {
-  const items = [...document.querySelectorAll('.gallery-compact-item')], lb = document.getElementById('lightboxModal'), img = document.getElementById('lightboxImg');
-  if (!lb || !items.length) return;
-  let cur = 0;
-  const open = i => { cur = (i + items.length) % items.length; img.src = items[cur].dataset.src; lb.classList.add('active'); lb.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
+  const grid = document.getElementById('homeGalleryGrid');
+  const meta = document.getElementById('homeAlbumMeta');
+  const lb = document.getElementById('lightboxModal'), img = document.getElementById('lightboxImg');
+  if (!grid || !lb || !img) return;
+  let items = [], cur = 0, album = null;
+  const open = i => { if (!items.length) return; cur = (i + items.length) % items.length; img.src = items[cur].dataset.src; lb.classList.add('active'); lb.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
   const close = () => { lb.classList.remove('active'); lb.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; };
-  items.forEach((it, i) => it.addEventListener('click', () => open(i)));
+  const bind = () => { items = [...grid.querySelectorAll('.gallery-compact-item')]; items.forEach((it, i) => it.addEventListener('click', () => open(i))); };
+  const loc = (v, lang) => !v ? '' : typeof v === 'object' ? (v[lang] || v.ja || v.en || v.it || '') : String(v);
+  const renderAlbum = () => {
+    if (!album) return;
+    const lang = YC.lang();
+    const photos = [...(album.photos || [])];
+    const coverIdx = photos.findIndex(ph => ph.id === album.cover_photo_id);
+    if (coverIdx > 0) photos.unshift(photos.splice(coverIdx, 1)[0]);
+    grid.innerHTML = photos.slice(0, 5).map((ph, i) => {
+      const src = ph.src || ph.thumb || '', thumb = ph.thumb || src;
+      const alt = loc(ph.alt, lang) || loc(album.title, lang);
+      return `<div class="gallery-compact-item${i === 0 ? ' item-featured' : ''}" data-src="${esc(src)}"><img src="${esc(thumb)}" alt="${esc(alt)}" loading="lazy" decoding="async"><div class="gallery-zoom-overlay"><i class="fas fa-search-plus"></i></div></div>`;
+    }).join('');
+    if (meta) {
+      const bits = [album.date ? YC.data.fmtDate(album.date, lang) : '', `${(album.photos || []).length} ${t('i.photos')}`].filter(Boolean).join(' · ');
+      meta.innerHTML = `<strong>${esc(t('i.gal_latest'))}: ${esc(loc(album.title, lang))}</strong>${esc(bits)}`;
+      meta.hidden = false;
+    }
+    bind();
+  };
+  bind();
+  YC.fetchJson('gallery.json', { albums: [] }).then(data => {
+    album = ((data && data.albums) || [])
+      .filter(a => a && a.status === 'published' && a.consent_verified === true && (a.photos || []).length)
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0] || null;
+    renderAlbum();
+  }).catch(() => {});
+  document.addEventListener('yc:langchange', renderAlbum);
   document.getElementById('lightboxClose').addEventListener('click', close);
   document.getElementById('lightboxPrev').addEventListener('click', () => open(cur - 1));
   document.getElementById('lightboxNext').addEventListener('click', () => open(cur + 1));
   lb.addEventListener('click', e => { if (e.target === lb) close(); });
   document.addEventListener('keydown', e => { if (!lb.classList.contains('active')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') open(cur - 1); if (e.key === 'ArrowRight') open(cur + 1); });
 })();
-
-YC.data.load(['matches', 'opponents', 'locations', 'players'])
+YC.data.load(['matches', 'opponents', 'locations', 'players', 'trainings'])
   .then(d => { D = d; renderMatches(); })
   .catch(() => {});
 document.addEventListener('yc:langchange', renderMatches);
