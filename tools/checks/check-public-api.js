@@ -22,13 +22,16 @@ const fallbackPlayers = Array.from({ length: 12 }, (_, i) => makePlayer(i + 1));
 const fallbackMatches = [{
   id: 'match-1', date: '2026-01-10', time: '11:00', status: 'past', category: 'friendly',
   competition_id: 'friendly', opponent_id: 'example-fc', isHome: true, score: '2 - 1',
-  scorers: '例2 x2', assists: '例3', goalkeepers: '例1 (1)', starters: ['例1', '例2'],
-  substitutes_in: [], lineup: ['例1', '例2']
+  scorers: '例2 x2, 練習生A', assists: '例3, 練習生A', goalkeepers: '例1 (1)',
+  starters: ['例1', '例2', '練習生A'], starters_positions: { GK: '例1', CM: '例2', ST: '練習生A' },
+  substitutes_in: ['例3'], bench_details: [{ player: '例3', subbed_in: true, position_played: 'RM' }],
+  lineup: ['例1', '例2', '例3', '練習生A']
 }];
 const fallbackStats = {
   updated_at: '2026-01-10T00:00:00+09:00',
   team_totals: { total_matches: 1 },
-  players: { 'player-2': { id: 'player-2', caps: 2, goals: 2, assists: 0 } },
+  players: { 'player-2': { id: 'player-2', caps: 2, goals: 2, assists: 0, positions_played: {} },
+    'player-3': { id: 'player-3', caps: 1, goals: 0, assists: 1, positions_played: {} } },
   rankings: {}
 };
 const competitions = JSON.parse(fs.readFileSync(path.join(root, 'competitions.json'), 'utf8'));
@@ -332,10 +335,16 @@ function loadData(api) {
     trialMatch.substitutes_in.includes('例12'),
     'titolari/subentrati prova/ex con display_name/displayName');
   const fallbackMatch = out.matches.find(m => m.id === 'match-1');
-  assert.strictEqual(fallbackMatch.scorers, '例2 x2',
-    'fallback storico: nomi marcatori non persi con top-level vuoti');
-  assert.strictEqual(fallbackMatch.assists, '例3',
-    'fallback storico: nomi assist non persi');
+  assert.strictEqual(fallbackMatch.scorers, '例2 x2, 練習生A',
+    'fallback storico: marcatori prova/ex non persi con top-level vuoti');
+  assert.strictEqual(fallbackMatch.assists, '例3, 練習生A',
+    'fallback storico: assist prova/ex non persi');
+  assert.ok(fallbackMatch.starters.includes('練習生A'),
+    'fallback storico: titolare prova/ex conservato');
+  assert.strictEqual(out.stats.players['player-2'].positions_played.CM, 1,
+    'posizioni da formazioni matches.json anche con positions_played app vuoto');
+  assert.strictEqual(out.stats.players['player-3'].positions_played.RM, 1,
+    'posizione subentrato da bench_details matches.json');
   assert.strictEqual(fallbackMatch.goalkeepers, '例1 (1)',
     'fallback storico: portiere non perso');
   assert.strictEqual(out.stats.players['player-3'].goals, 4,
@@ -364,6 +373,21 @@ function loadData(api) {
     statsHtml.includes("'s.unranked': 'Fuori classifica'") &&
     statsHtml.includes("'s.unranked': 'Unranked'"),
     'etichette trial_group/unranked ja/it/en presenti');
+
+  const joinHtml = fs.readFileSync(path.join(root, 'join.html'), 'utf8');
+  const faqHtml = fs.readFileSync(path.join(root, 'faq.html'), 'utf8');
+  assert.ok(!joinHtml.includes('#joinHero {') && !joinHtml.includes('text-align: center;\n}\n#joinHero'),
+    'join: intestazione senza deroghe, stessa .page-hero altre pagine');
+  assert.ok(joinHtml.includes('登録料 4,000円') && joinHtml.includes('合わせて 8,000円') &&
+    joinHtml.includes('quota di iscrizione 4.000 yen') &&
+    joinHtml.includes('registration fee 4,000 yen'),
+    'join: 登録料 4.000 e totale primo mese 8.000 in ja/it/en');
+  assert.ok(faqHtml.includes('登録料4,000円') && faqHtml.includes('合計8,000円') &&
+    faqHtml.includes('4.000 yen di quota di iscrizione') &&
+    faqHtml.includes('4,000 yen registration fee'),
+    'faq: 登録料 4.000 e totale primo mese 8.000 in ja/it/en');
+  assert.ok(!joinHtml.includes('運営費 2,000円') && !faqHtml.includes('運営費2,000円'),
+    'nessun vecchio importo registrazione 2.000');
 
   console.log('✅ Contratto API pubbliche: normalizzazione, fallback, privacy e competizioni 2027 OK.');
 })().catch(err => {
